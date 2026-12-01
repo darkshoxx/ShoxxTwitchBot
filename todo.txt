@@ -1,3 +1,4 @@
+- christmas trees do not loop cleanly
 Automate deleting shortcut and launching the game ?
 also pokemon still exits shell
 use tablet
