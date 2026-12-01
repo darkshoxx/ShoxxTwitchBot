@@ -143,7 +143,7 @@ const SHAPE_PRESETS = {
     pitchY: (r, gap) => 1.8 * r + gap,
     staggerMode: 'row',
     wrapMulX: 1,
-    wrapMulY: 1,
+    wrapMulY: 2,   // odd rows are shifted by pX/2, so the lattice only repeats every 2 rows
     baseDeg: 0,
     cellDeg: () => 0,
   },
