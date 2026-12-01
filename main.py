@@ -17,6 +17,7 @@ from twitchAPI.type import AuthScope, ChatEvent
 from websocket_module import (FILTER_PARAMS, set_filter_param, start_video_queue,
                               push_overlay_event, queue_pokemon)
 from unidecode import unidecode
+from cancer_filter import cancer_ratio, is_cancer_message
 import aiohttp
 from demo_queue import (
     cmd_reload_labels,
@@ -227,6 +228,21 @@ def test_for_bot(message):
     print(f"[MAIN LOG] Bot check result for message '{message}': {contains_best_viewers}")
     return contains_best_viewers
 
+# Set True to also run the check on the OWNER's messages (not only first messages), so you can
+# paste BAD_CANDIDATE from your own account. The ban itself still only happens for first messages.
+CANCER_TEST_AS_OWNER = False
+
+def test_for_cancer(message: ChatMessage) -> bool:
+    """First message made of >80% fancy-unicode lookalike characters (see cancer_filter.py)."""
+    owner_test = CANCER_TEST_AS_OWNER and message.user.name.lower() == OWNER.lower()
+    if not (message.first or owner_test):
+        print(f"[MAIN LOG] Cancer check skipped for {message.user.name}: not their first message")
+        return False
+    ratio, count = cancer_ratio(message.text)
+    is_cancer = is_cancer_message(message.text)
+    print(f"[MAIN LOG] Cancer check for {message.user.name}: ratio={ratio:.2f} chars={count} -> {is_cancer}")
+    return is_cancer
+
 async def begin_ban_countdown(message: ChatMessage):
     print(f"[MAIN LOG] Starting ban countdown for user: {message.user.name}")
     await message.reply(
@@ -337,7 +353,7 @@ async def test_message_for_queue(msg: ChatMessage, twitch):
             await push_overlay_event({"type": "log", "message": result})
 
 async def test_message_for_violations(bot: Chat, message: ChatMessage) -> bool:
-    is_bot = test_for_bot(message.text)
+    is_bot = test_for_bot(message.text) or test_for_cancer(message)
     if (is_bot):
         print(f"[MAIN LOG] Violation detected in message: '{message.text}' by user: {message.user.name}")
         to_ban = await begin_ban_countdown(message)
