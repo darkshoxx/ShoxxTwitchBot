@@ -376,6 +376,7 @@ const labelEl = document.getElementById('video-frame-label');
 
 let videoHideTimer = null;
 let fadeInterval = null;
+let videoToken = 0;
 
 const CHROMA_KEYS = [
   { match: '/assets/videos/OOT/',     key: ChromaKey.BLACK },
@@ -434,6 +435,18 @@ function playAlertVideo(src, durationSec = 30) {
   videoEl.src    = src;
   videoEl.volume = 0;
   containerEl.classList.add('active');
+
+  // Never cut a video short: once its real length is known, the hide timer is at least that long (+1 s).
+  const token = ++videoToken;
+  videoEl.addEventListener('loadedmetadata', () => {
+    if (token !== videoToken) return;
+    const needSec = videoEl.duration + 1;
+    if (Number.isFinite(needSec) && needSec > durationSec) {
+      clearTimeout(videoHideTimer);
+      videoHideTimer = setTimeout(stopVideoWithFade, needSec * 1000);
+      console.log(`[VIDEO LOG] Hide timer extended to ${needSec.toFixed(1)}s (real video length)`);
+    }
+  }, { once: true });
 
   videoEl.play().then(() => {
     console.log(`[VIDEO LOG] Playing video (${framed ? 'Framed' : 'Unframed'}): ${src}`);

@@ -1,6 +1,7 @@
 import asyncio
 import os
 import random
+import urllib.parse
 import aiohttp
 from dotenv import load_dotenv
 from pokemon import generate_question_video, generate_answer_video
@@ -60,6 +61,15 @@ poke_vid_dict = {
 
 POKE_QUEST_WAIT = 5 
 POKE_ANS_WAIT = 5
+
+# ── Video length ──────────────────────────────────────────────────────────────
+# Videos played through play_me / play_video run for their REAL length (read from the mp4),
+# so long sequences (Loom, Myst, Shivers, ...) are never cut off. The sleep_time that main.py
+# passes is only a fallback for files whose length can't be read. The Pokemon question/answer
+# videos keep their own POKE_* values above.
+VIDEO_PAD_SECONDS = 1.0       # extra time after the video: load delay + fade-out
+MAX_VIDEO_SECONDS = 180       # safety cap so a broken/huge file can't block the queue forever
+FALLBACK_VIDEO_SECONDS = 30   # used when neither the file nor the caller gives a length
 # _SLEEP = {
 #     "oot":     10,
 #     "loom":    10,
@@ -153,9 +163,11 @@ async def _video_consumer():
                 await asyncio.sleep(10)
                 
             else:
+                if payload.get("type", "video") == "video" and payload.get("src"):
+                    payload["duration"] = await resolve_video_duration(payload["src"], payload.get("duration"))
                 await push_overlay_event(payload)
-                duration = payload.get("duration", 30)
-                print(f"[WS LOG] Sleeping for duration of video: {duration}s")
+                duration = payload.get("duration") or FALLBACK_VIDEO_SECONDS
+                print(f"[WS LOG] Sleeping for duration of video: {duration:.1f}s")
                 await asyncio.sleep(duration)
                 
             _video_queue.task_done()
@@ -172,8 +184,9 @@ async def start_video_queue():
     _consumer_task = asyncio.create_task(_video_consumer())
     print(f"[WS LOG] Queue initialized and _consumer_task created: {_consumer_task}")
 
-async def play_video(src: str, duration: int = 30):
-    """Tell the alerts overlay to play a video through the queue."""
+async def play_video(src: str, duration=None):
+    """Tell the alerts overlay to play a video through the queue.
+    duration is only a fallback; the real length of the file is used when it can be read."""
     print(f"[WS LOG] play_video called with src='{src}', duration={duration}")
     _enqueue_payload({"type": "video", "src": src, "duration": duration})
 
@@ -232,7 +245,48 @@ def _list_folder(rel):
         if f.lower().endswith(".mp4")
     )
 
-async def play_me(index, scene_index: str, sleep_time=30):
+_duration_cache: dict = {}   # file path -> (mtime, seconds)
+
+def _src_to_path(src: str) -> str:
+    """'/assets/videos/Loom/open.mp4' -> absolute path on disk."""
+    rel = urllib.parse.unquote(src).split("/assets/videos/", 1)[-1]
+    return os.path.join(_ASSET_ROOT, *rel.split("/"))
+
+def _probe_seconds(path: str):
+    """Real length of an mp4 in seconds, read in-process with OpenCV (no ffprobe, so no console window).
+    Returns None if the file can't be read."""
+    try:
+        mtime = os.path.getmtime(path)
+        cached = _duration_cache.get(path)
+        if cached and cached[0] == mtime:
+            return cached[1]
+        import cv2
+        cap = cv2.VideoCapture(path)
+        try:
+            fps = cap.get(cv2.CAP_PROP_FPS)
+            frames = cap.get(cv2.CAP_PROP_FRAME_COUNT)
+        finally:
+            cap.release()
+        if fps and fps > 0 and frames and frames > 0:
+            seconds = frames / fps
+            _duration_cache[path] = (mtime, seconds)
+            return seconds
+    except Exception as exc:
+        print(f"[WS ERROR LOG] Could not read video length of {path}: {exc}")
+    return None
+
+async def resolve_video_duration(src: str, fallback=None) -> float:
+    """How long the queue should hold this video: its real length + padding, else the fallback."""
+    seconds = await asyncio.to_thread(_probe_seconds, _src_to_path(src))
+    if seconds:
+        total = min(seconds, MAX_VIDEO_SECONDS) + VIDEO_PAD_SECONDS
+        print(f"[WS LOG] {src}: real length {seconds:.1f}s -> holding queue for {total:.1f}s")
+        return total
+    used = fallback or FALLBACK_VIDEO_SECONDS
+    print(f"[WS LOG] {src}: length unreadable, using fallback {used}s")
+    return used
+
+async def play_me(index, scene_index: str, sleep_time=None):
     BASE = "/assets/videos/"
     if scene_index in ("7 131", "7 132", "7 133", "7 1 9", "7 777"):
         ts_pools = {
