@@ -33,22 +33,17 @@ No reset
 No tutorial
 No undo
 Not 16:9 Res
-OBS Crash
-Obvious Vibe Views
 Obvious Toggle Square
-OffByOne Error
+Obvious Vibe Views
 Phallic
 Pixel res mis-match
 Plagiarism w/o ref
 Pun in Title
 Puzzle from other game
 Rotating pixels in pixel art
-Same bingo call 3x
 Same Dev As X
-Simulated desktop
 SokoCrossSweeper
 Stretched Textures
-Teach programming
 Text breaching textbox
 Text not on bg lines
 Text too fast
