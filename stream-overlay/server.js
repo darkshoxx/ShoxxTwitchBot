@@ -178,6 +178,7 @@ app.post('/event', (req, res) => {
   if (!event?.type) return res.status(400).json({ error: 'Missing type' });
   if (event.type === 'log') {
     console.log(`[BOT] ${event.message}`);
+    broadcast({ type: 'bot_log', message: event.message });   // lets the queue dashboard show it
     return res.json({ ok: true });
   }
   broadcast(event);
@@ -240,7 +241,7 @@ app.post('/queue/close', (_req, res) => {
 
 // Centralized Action Endpoint for Dashboard UI
 app.post('/queue/action', async (req, res) => {
-  const { action } = req.body;
+  const { action, arg } = req.body;
   if (!action) return res.status(400).json({ ok: false, error: 'Missing action' });
 
   // 1. Update server layout state if action affects open/close
@@ -253,7 +254,7 @@ app.post('/queue/action', async (req, res) => {
   }
 
   // 2. Broadcast command event so main.py executes Twitch chat & category updates
-  broadcast({ type: 'queue_command', command: action });
+  broadcast({ type: 'queue_command', command: action, arg });
 
   // 3. Return JSON response to queue-control UI
   res.json({ ok: true, message: `Executed command: ${action}` });
@@ -273,6 +274,20 @@ app.post('/bingo/quicktoggle', (_req, res) => {
   }
   broadcast(bingoSnapshot());
   res.json({ ok: true, label: QUICK_TOGGLE_LABEL, called: bingo.called.has(QUICK_TOGGLE_LABEL) });
+});
+
+// ── Queue shortcuts for the Stream Deck (no body, GET or POST, nothing posted to chat) ──
+// The bot executes them via its WebSocket listener; the result shows in this console
+// ([BOT] ...) and in the queue-control status box.
+function queueCommand(res, command, arg) {
+  broadcast({ type: 'queue_command', command, arg });
+  res.json({ ok: true, message: `Sent: ${command}${arg ? ' ' + arg : ''}` });
+}
+app.all('/queue/next', (_req, res) => queueCommand(res, 'next'));
+app.all('/queue/no',   (_req, res) => queueCommand(res, 'fuzzy', 'no'));          // "Games + Demos"
+app.all('/queue/pick/:n', (req, res) => {                                         // candidate number
+  if (!/^\d+$/.test(req.params.n)) return res.status(400).json({ ok: false, error: 'n must be a number' });
+  queueCommand(res, 'fuzzy', req.params.n);
 });
 
 // ── LiveSplit Server proxy ────────────────────────────────
@@ -415,11 +430,14 @@ server.listen(PORT, async () => {
   line('Refresh all visuals', `POST /refresh`);
   line('Open queue',          `POST /queue/open`);
   line('Close queue',         `POST /queue/close`);
+  line('Queue: next',         `POST|GET /queue/next       (no chat message)`);
+  line('Queue: category no',  `POST|GET /queue/no         (answers the "Games + Demos?" prompt)`);
+  line('Queue: category N',   `POST|GET /queue/pick/<n>   (answers the prompt with candidate n)`);
   divider();
 
   console.log(`   ── Bot endpoints ────────────────────────────────────────`);
   line('Push event',          `POST /event`);
-  line('Queue action',        `POST /queue/action  { action: next|open|close|... }`);
+  line('Queue action',        `POST /queue/action  { action: next|open|close|current|peek|reload|set|fuzzy, arg }`);
   line('Layout force-set',    `POST /set/notescam/true|false`);
   divider();
 

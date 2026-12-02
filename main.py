@@ -24,7 +24,7 @@ from demo_queue import (
     load_queue,
     cmd_enter, cmd_leave, cmd_current, cmd_peek, cmd_next,
     cmd_open, cmd_close, cmd_bingo,
-    handle_potential_reply, handle_fuzzy_reply,
+    handle_potential_reply, handle_fuzzy_reply, resolve_fuzzy_answer,
     queue_is_open, OWNER, cmd_set, get_top_game_name
 )
 
@@ -267,6 +267,11 @@ async def begin_ban_countdown(message: ChatMessage):
             return message.user
 
 
+# Dashboard / HTTP commands whose result is ALSO posted to Twitch chat. Everything else
+# (next, reload, set, fuzzy) only logs to the Node console and the dashboard status box.
+CHAT_ANNOUNCE_COMMANDS = {"open", "close", "current", "peek"}
+
+
 async def execute_queue_action(command_name: str, chat_bot=None, custom_arg: str = None):
     """Executes a queue action centrally, posting to Twitch chat and updating Twitch category."""
     command_name = command_name.lower().strip()
@@ -289,6 +294,11 @@ async def execute_queue_action(command_name: str, chat_bot=None, custom_arg: str
         result += f" {cat_result}"
     elif command_name == "set":
         result = await cmd_set(_twitch, BROADCASTER_ID, custom_game=custom_arg)
+    elif command_name == "fuzzy":
+        # Stream Deck / dashboard answer to a pending category choice: 'no' or a candidate number
+        result = await resolve_fuzzy_answer(custom_arg or "", _twitch, BROADCASTER_ID)
+        if result is None:
+            result = "No category choice is pending."
 
     print(f"[QUEUE ACTION LOG] Executed '{command_name}' | Result: {result}")
 
@@ -741,9 +751,20 @@ async def listen_for_overlay_commands(chat_bot):
                         if msg.type == aiohttp.WSMsgType.TEXT:
                             data = json.loads(msg.data)
                             if data.get("type") == "queue_command":
-                                cmd = data.get("command")
-                                print(f"[WS LOG] Received dashboard command via WebSocket: {cmd}")
-                                await execute_queue_action(cmd, chat_bot=chat_bot)
+                                cmd = (data.get("command") or "").lower().strip()
+                                arg = data.get("arg")
+                                print(f"[WS LOG] Received queue command via WebSocket: {cmd} {arg or ''}")
+                                try:
+                                    result = await execute_queue_action(
+                                        cmd,
+                                        chat_bot=chat_bot if cmd in CHAT_ANNOUNCE_COMMANDS else None,
+                                        custom_arg=arg,
+                                    )
+                                except Exception as exc:
+                                    print(f"[QUEUE ACTION ERROR] '{cmd}' failed: {exc}")
+                                    result = f"Command '{cmd}' failed: {exc}"
+                                if result:
+                                    await push_overlay_event({"type": "log", "message": result})
                         elif msg.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR):
                             break
         except Exception:

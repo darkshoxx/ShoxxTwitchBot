@@ -1,14 +1,7 @@
-- christmas trees do not loop cleanly
-Automate deleting shortcut and launching the game ?
-also pokemon still exits shell
+6 Automate deleting shortcut and launching the game ?
+7 also pokemon still exits shell
 use tablet
-update bingo labels online
-"no" and !next out of chat
-all videos no longer long enough 
--> make length dynamic based on video length
-
-New bad message.
-Plan: 
-- Create fuzzy substitution of "creative letters" down to ascii
-- fuzzy check for contents
-- count number of substitutions, if too many in first message, BOP!
+3 update bingo labels online
+4 "no" and !next out of chat
+5 all videos no longer long enough 
+5 -> make length dynamic based on video length

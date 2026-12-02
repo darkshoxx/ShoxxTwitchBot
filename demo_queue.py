@@ -289,9 +289,7 @@ async def _apply_category(twitch, broadcaster_id: str, cat) -> str:
         search_url = f"https://www.twitch.tv/search?term={urllib.parse.quote(cat.name)}&type=games"
         webbrowser.open(search_url)
 
-        msg = f"Category set to '{cat.name}'. Currently {viewer_count:,} viewers across all live streams."
-        await _log(msg)
-        return msg
+        return f"Category set to '{cat.name}'. Currently {viewer_count:,} viewers across all live streams."
 
     return f"Category set to '{cat.name}'."
 
@@ -335,11 +333,22 @@ async def _set_twitch_category(twitch, broadcaster_id: str, game_name: str) -> s
 
 
 async def handle_fuzzy_reply(msg, twitch, broadcaster_id: str) -> Optional[str]:
+    """Chat path: only the owner can answer a pending category choice."""
+    if msg.user.name.lower() != OWNER.lower():
+        return None
+    return await resolve_fuzzy_answer(msg.text, twitch, broadcaster_id)
+
+
+async def resolve_fuzzy_answer(text: str, twitch, broadcaster_id: str) -> Optional[str]:
+    """Answer a pending category choice with 'no' or a candidate number.
+    Shared by the chat path above and by the HTTP shortcuts (Stream Deck / dashboard),
+    which reach the bot through main.py's execute_queue_action.
+    Returns None if nothing is pending or the answer isn't understood."""
     global _fuzzy_pending
-    if _fuzzy_pending is None or msg.user.name.lower() != OWNER.lower():
+    if _fuzzy_pending is None:
         return None
 
-    text = msg.text.strip().lower()
+    text = text.strip().lower()
 
     if text == "no":
         _fuzzy_pending = None

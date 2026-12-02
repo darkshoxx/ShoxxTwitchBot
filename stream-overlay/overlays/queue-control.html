@@ -120,6 +120,7 @@
       <button class="btn btn-next"   onclick="action('next')">⏭ Next (pop top)</button>
       <button class="btn btn-muted"  onclick="action('current')">◉ Print Current</button>
       <button class="btn btn-muted"  onclick="action('peek')">◎ Print Next</button>
+      <button class="btn btn-muted"  onclick="action('fuzzy', 'no')">✕ Category: no (Games + Demos)</button>
       <div class="divider"></div>
       <button class="btn btn-reload" onclick="action('reload')">↺ Reload labels from file</button>
     </div>
@@ -135,6 +136,7 @@
 
 </div>
 
+<script src="/js/ws-client.js"></script>
 <script>
 function cssColor(name) {
   const probe = document.createElement('span');
@@ -166,21 +168,36 @@ function setStatus(msg, cls='') {
   el.className = cls;
 }
 
-async function action(type) {
-  setStatus('Working…', '');
+let waitTimer = null;
+
+async function action(type, arg) {
+  setStatus(`Sent "${type}"…`, '');
+  clearTimeout(waitTimer);
+  waitTimer = setTimeout(() => setStatus('No reply from the bot yet. Is it running?', 'err'), 10000);
   try {
     const res = await fetch('/queue/action', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: type })
+      body: JSON.stringify({ action: type, arg })
     });
     const data = await res.json();
-    setStatus(data.message || JSON.stringify(data), data.ok ? 'ok' : 'err');
+    if (!data.ok) {
+      clearTimeout(waitTimer);
+      setStatus(data.message || data.error || JSON.stringify(data), 'err');
+    }
     poll();
   } catch(e) {
+    clearTimeout(waitTimer);
     setStatus('Error: ' + e.message, 'err');
   }
 }
+
+// The bot reports every result here (also for Stream Deck / chat commands), e.g. the category candidates.
+window.addEventListener('overlay:bot_log', e => {
+  clearTimeout(waitTimer);
+  setStatus(e.detail.message, 'ok');
+  poll();
+});
 
 async function poll() {
   try {
