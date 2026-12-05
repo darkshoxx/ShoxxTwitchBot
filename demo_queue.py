@@ -10,6 +10,7 @@ import json
 import os
 import re
 import zoneinfo
+from pathlib import Path
 from typing import Optional
 import urllib.parse
 import webbrowser
@@ -18,6 +19,11 @@ HERE        = os.path.abspath(os.path.dirname(__file__))
 QUEUE_FILE  = os.path.join(HERE, "current_queue.json")
 DONE_FILE   = os.path.join(HERE, "done.txt")
 LABELS_FILE = os.path.join(HERE, "stream-overlay", "public", "assets", "files.txt")
+
+# Folder with the day's demo shortcuts (files_writer.py builds files.txt from this folder).
+DEMOS_PATH = Path(r"C:\Users\Daniel\Desktop\Weekend Demos\usual Demos")
+REMOVE_PLAYED_SHORTCUTS = True   # !next deletes the shortcut of the demo that just finished
+LAUNCH_NEXT_SHORTCUT    = True   # !next launches the shortcut of the demo that is now on top
 
 BINGO_URL          = "https://bingobaker.com#6ab178cff57bd77c"
 GAMES_AND_DEMOS_ID = "2634"
@@ -386,6 +392,56 @@ async def cmd_set(twitch, broadcaster_id: str, custom_game: Optional[str] = None
 
     return await _set_twitch_category(twitch, broadcaster_id, target_game)
 
+# ── Demo shortcuts (the files in DEMOS_PATH) ──────────────────────────────────
+
+def _label_from_filename(stem: str) -> str:
+    """Same transformation as files_writer.py, so a queue label maps back to its shortcut.
+    Keep the two in sync: drop the word 'Demo', collapse whitespace, strip."""
+    name = re.sub(r'\bDemo\b', '', stem, flags=re.IGNORECASE)
+    return re.sub(r'\s+', ' ', name).strip()
+
+def _find_shortcut(label: str) -> Optional[Path]:
+    """The shortcut file in DEMOS_PATH whose label equals `label` (oldest first, like the writer)."""
+    if not DEMOS_PATH.is_dir():
+        return None
+    files = sorted((f for f in DEMOS_PATH.iterdir() if f.is_file()), key=lambda f: f.stat().st_ctime)
+    wanted = {label, html.unescape(label)}
+    for f in files:
+        if _label_from_filename(f.stem) in wanted:
+            return f
+    wanted_cf = {w.casefold() for w in wanted}
+    for f in files:
+        if _label_from_filename(f.stem).casefold() in wanted_cf:
+            return f
+    return None
+
+def _remove_shortcut(entry: dict) -> str:
+    """Delete the shortcut of a demo that just finished, so re-running files_writer.py doesn't bring it back."""
+    if not REMOVE_PLAYED_SHORTCUTS or entry["type"] != "usual":
+        return ""
+    path = _find_shortcut(entry["game"])
+    if path is None:
+        return f"No shortcut found to remove for '{entry['game']}'."
+    try:
+        path.unlink()
+        return f"Removed shortcut '{path.name}'."
+    except OSError as exc:
+        return f"Could not remove shortcut '{path.name}': {exc}"
+
+async def _launch_shortcut(entry: dict) -> str:
+    """Open the shortcut of the demo that is now active (same as double-clicking it)."""
+    if not LAUNCH_NEXT_SHORTCUT or entry["type"] != "usual":
+        return ""
+    path = _find_shortcut(entry["game"])
+    if path is None:
+        return f"No shortcut found to launch for '{entry['game']}'."
+    try:
+        await asyncio.to_thread(os.startfile, str(path))
+        return f"Launched '{path.name}'."
+    except (AttributeError, OSError) as exc:   # AttributeError: not on Windows
+        return f"Could not launch '{path.name}': {exc}"
+
+
 async def cmd_next(twitch, broadcaster_id: str) -> str:
     global _fuzzy_pending
     if not _queue:
@@ -394,9 +450,11 @@ async def cmd_next(twitch, broadcaster_id: str) -> str:
     entry = _queue.pop(0)
     _log_done(entry)
 
+    notes = []
     if entry["type"] == "usual":
         _remove_usual_label(entry["game"])
         _save()
+        notes.append(_remove_shortcut(entry))
     else:
         user_lower = entry["user"].lower()
         if not entry["weight"]:
@@ -409,13 +467,16 @@ async def cmd_next(twitch, broadcaster_id: str) -> str:
 
     new_top = _queue[0] if _queue else None
     if new_top is None:
-        return f"Done: {done_label}. Queue is now empty."
+        return " ".join(p for p in [f"Done: {done_label}. Queue is now empty.", *notes] if p)
 
     next_label = _format_entry(new_top)
 
     # Automatically set category whenever top updates
     cat_result = await cmd_set(twitch, broadcaster_id)
-    return f"Done: {done_label}. {cat_result}"
+
+    # Launch last, so the game window ends up in front of the browser tab opened by the category change
+    notes.append(await _launch_shortcut(new_top))
+    return " ".join(p for p in [f"Done: {done_label}.", cat_result, *notes] if p)
 
 
 async def cmd_open() -> str:

@@ -1,3 +1,6 @@
+# Must stay the FIRST import: makes every child process (ffmpeg/ffprobe via pydub etc.) windowless,
+# so the Pokemon generator can't pop up a console and steal focus from the game.
+import no_console  # noqa: F401
 import asyncio
 import os
 from pathlib import Path
