@@ -143,6 +143,7 @@ async function setSourceVisible(sceneName, sourceName, visible) {
 // ── Static + routes ───────────────────────────────────────
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+require('./replay_check')(app, async () => { if (!obs) await connectOBS(); return obs; });
 
 const overlayDir = path.join(__dirname, 'overlays');
 ['webcam','background','alerts','chat','hud','notescam','livesplit','border-4x3','border-16x9','bingo-plugboard','bingo-called','bingo-board', 'queue-overlay', 'queue-control'].forEach(name => {
@@ -432,7 +433,8 @@ server.listen(PORT, async () => {
   line('Close queue',         `POST /queue/close`);
   line('Queue: next',         `POST|GET /queue/next       (no chat message)`);
   line('Queue: category no',  `POST|GET /queue/no         (answers the "Games + Demos?" prompt)`);
-  line('Queue: category N',   `POST|GET /queue/pick/<n>   (answers the prompt with candidate n)`);
+  line('Queue: category N', `POST|GET /queue/pick/<n>   (answers the prompt with candidate n)`);
+  line('Replay check',        `POST|GET /replay/check`);
   divider();
 
   console.log(`   ── Bot endpoints ────────────────────────────────────────`);
