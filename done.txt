@@ -461,3 +461,57 @@ U 2026-11-28 18:17 I Herd Ewe
 U 2026-11-28 18:22 Palette Panic
 U 2026-11-28 18:23 Little Casualties
 U 2026-12-02 21:21 Hold The Levee
+U 2026-12-05 18:11 Shapes in Shapes
+U 2026-12-05 18:17 The Birdwatcher's Journal
+U 2026-12-05 18:29 Nonogram Classics
+U 2026-12-05 18:44 4D Builder
+S 2026-12-05 19:48 efreetsbazaar - mojing
+U 2026-12-05 19:49 Crossword Rivals
+U 2026-12-05 19:59 Solaria Moon Remake
+U 2026-12-05 20:02 The Quinn Paradox
+U 2026-12-05 20:09 Magnet Agent
+U 2026-12-05 20:16 Contenir
+U 2026-12-05 20:23 Slime to Me
+U 2026-12-05 20:31 Arid Oasis Seeker
+U 2026-12-05 20:41 Rolitori
+U 2026-12-05 20:44 Deadhand
+U 2026-12-05 20:47 Plonk! A 4D Puzzle
+U 2026-12-05 20:51 Escape The Game Dev
+U 2026-12-05 20:54 Piece and Quiet
+U 2026-12-05 20:54 The Perfect Robot
+U 2026-12-05 20:56 LEXICON The Nameless Tongue
+U 2026-12-05 21:01 Escape Engine
+U 2026-12-05 21:01 Dino Migration
+U 2026-12-05 21:03 ELECTRONIKA 8
+U 2026-12-05 21:14 Scroll Control
+U 2026-12-05 21:19 Tabletime
+U 2026-12-05 21:21 SmallHero Maze 3D
+U 2026-12-05 21:27 Hanafuda Solitaire
+U 2026-12-05 21:40 Hi no Michi
+U 2026-12-13 11:25 Code Nodes
+U 2026-12-13 11:33 Tour - Chess Puzzles
+U 2026-12-13 11:41 King of Windows
+U 2026-12-13 11:44 Foldline
+U 2026-12-13 11:46 For Those Who Follow
+U 2026-12-13 11:54 Get Home Or Get Divorced
+U 2026-12-13 12:02 Pocket Post.
+U 2026-12-13 12:08 Alice’s Archive
+U 2026-12-13 12:19 ClockRoom
+U 2026-12-13 12:23 11 Seconds
+U 2026-12-13 12:30 Organized Chaos
+U 2026-12-13 12:38 Super Billards Maker
+U 2026-12-13 12:48 Into The Wormhole
+U 2026-12-13 12:55 Animal Sokoban Endless
+U 2026-12-13 12:59 Doodles Quiz Game
+U 2026-12-13 13:07 The Word Nativity
+U 2026-12-13 13:09 PushCraft
+U 2026-12-13 13:17 Gooney
+U 2026-12-13 13:24 BACKUP_71
+U 2026-12-13 13:25 Even Clocks Lie
+U 2026-12-13 13:29 Minesweeper Retiled
+U 2026-12-13 13:31 PLINTH
+U 2026-12-13 13:33 Toss It
+U 2026-12-13 13:43 Clockwork Battery
+U 2026-12-13 13:47 GRAVE SLIDE
+U 2026-12-13 13:49 Crystal Adventure
+U 2026-12-13 13:50 Tiny Shaders

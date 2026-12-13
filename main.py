@@ -903,7 +903,11 @@ def script_load(settings):
     print("[MAIN LOG] OBS script_load() called.")
     server_dir = os.path.join(HERE, "stream-overlay")
     print(f"[MAIN LOG] Starting node server process in {server_dir}...")
-    node_process = subprocess.Popen(["node", "server.js"], cwd=server_dir)
+    node_process = subprocess.Popen(
+        ["node", "server.js"],
+        cwd=server_dir,
+        creationflags=subprocess.CREATE_NEW_CONSOLE,   # keep node's status window visible (no_console.py skips explicit flags)
+    )
     print(f"[MAIN LOG] Node process PID: {node_process.pid}")
     start_bot()
 

@@ -46,6 +46,7 @@ from playtest_paths import DATA_PATH, THUMBS_DIR, find_record
 
 try:
     from dotenv import load_dotenv
+    from google.auth.exceptions import RefreshError
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
     from google_auth_oauthlib.flow import InstalledAppFlow
@@ -291,8 +292,14 @@ def get_service():
             creds = None
     if not creds or not creds.valid:
         if creds and creds.expired and creds.refresh_token:
-            creds.refresh(Request())
-        else:
+            try:
+                creds.refresh(Request())
+            except RefreshError:
+                # "invalid_grant": Google no longer accepts the saved login. While the Google Cloud consent screen
+                # is in "Testing" this happens every 7 days; it also happens after revoking access or a password change.
+                print("      Google rejected the saved login (token.json expired or was revoked). Logging in again...")
+                creds = None
+        if not creds or not creds.valid:
             load_dotenv(ENV_PATH)
             client_id, client_secret = os.getenv(CLIENT_ID_VAR), os.getenv(CLIENT_SECRET_VAR)
             if not client_id or not client_secret:

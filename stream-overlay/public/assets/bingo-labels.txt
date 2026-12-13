@@ -11,10 +11,7 @@ Crow on Stream
 CRT Filter
 Dev in Chat
 Flashbang
-Funny Glitch
-Game Crash
 Game Logo GenAI
-Game within game
 GPU 100%
 Hidden Object
 Human Voiceacting
@@ -35,11 +32,9 @@ No undo
 Not 16:9 Res
 Obvious Toggle Square
 Obvious Vibe Views
-Phallic
 Pixel res mis-match
 Plagiarism w/o ref
 Pun in Title
-Puzzle from other game
 Rotating pixels in pixel art
 Same Dev As X
 SokoCrossSweeper

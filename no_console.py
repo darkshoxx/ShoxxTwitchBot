@@ -20,7 +20,7 @@ import os
 import subprocess
 import sys
 
-LOG_SPAWNS = True
+LOG_SPAWNS = False
 CREATE_NO_WINDOW = 0x08000000
 
 _ORIGINAL_POPEN = subprocess.Popen
