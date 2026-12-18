@@ -1,6 +1,7 @@
 # My Own stuff
 .claude/
 /CLAUDE.md
+/code_review/procedure_general.md
 scratch.py
 user_token.json
 output/
