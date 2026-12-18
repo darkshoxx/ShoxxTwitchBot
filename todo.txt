@@ -1,7 +1,0 @@
-6 Automate deleting shortcut and launching the game ?
-7 also pokemon still exits shell
-use tablet
-3 update bingo labels online
-4 "no" and !next out of chat
-5 all videos no longer long enough 
-5 -> make length dynamic based on video length

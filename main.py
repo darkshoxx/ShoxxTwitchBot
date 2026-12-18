@@ -120,25 +120,26 @@ auto_spin = False
 INTERFACE = r"C:\Code\GithubRepos\Alt-Tab-Randomizer\interface.txt"
 POKE_LOG = os.path.join(HERE, "pokelog.txt")
 TOKEN_FILE = os.path.join(HERE, "user_token.json")
-BAD_TERMS_START = ["viewersonth", "aiviewersst", "aiviewerstw", "wantpopular", "wannamorevi", "topviewerss","bestviewers", "cheapviewer", "cheapfollow", "bestfollowe", "viewersstre", "estviewersm"]
+BAD_TERMS_START = ["viewersonth", "aiviewersst", "aiviewerstw", "wantpopular", "wannamorevi", "topviewerss", "bestviewers", "cheapviewer", "cheapfollow", "bestfollowe", "viewersstre", "estviewersm"]
 BAD_TERMS_END = ["realviewers", "heapviewers", "apfollowers", "stfollowers", "op58.online", "eamboo.live", "vethespace)", "reamboo.org", "xadsxonline", "reamboo.com", "wichmax.com", "romotion.ru"]
-BAD_CANDIDATE =  "ᐯ𝐼𝐄ᗯ𝑬ᖇＳ 𝕆ᑎ 𝖳ᕼ𝓔 𝕊Ｔᖇᴇᗩᗰ 𝐒𝑇ᖇ𝐄ᗩᗰ_ᑭᖇᴏᗰ𝑂Ｔ𝐼ᴏᑎ 𝑑ᴏ𝚝 𝓻𝑢"
-BAD_CANDIDATE_RENDERED_IN_LOG =  " 𝐼𝐄 𝑬 Ｓ 𝕆  𝖳 𝓔 𝕊Ｔ ᴇ   𝐒𝑇 𝐄  _  ᴏ 𝑂Ｔ𝐼ᴏ  𝑑ᴏ𝚝 𝓻𝑢"
+BAD_CANDIDATE = "ᐯ𝐼𝐄ᗯ𝑬ᖇＳ 𝕆ᑎ 𝖳ᕼ𝓔 𝕊Ｔᖇᴇᗩᗰ 𝐒𝑇ᖇ𝐄ᗩᗰ_ᑭᖇᴏᗰ𝑂Ｔ𝐼ᴏᑎ 𝑑ᴏ𝚝 𝓻𝑢"
+BAD_CANDIDATE_RENDERED_IN_LOG = " 𝐼𝐄 𝑬 Ｓ 𝕆  𝖳 𝓔 𝕊Ｔ ᴇ   𝐒𝑇 𝐄  _  ᴏ 𝑂Ｔ𝐼ᴏ  𝑑ᴏ𝚝 𝓻𝑢"
 BAD_WITH_APPENDAGE = [shoxxword + starter for shoxxword in ["darkshoxx", "@darkshoxx"] for starter in BAD_TERMS_START]
 BAN_TIMEOUT = 5
+
 
 def render_emotes(text: str, emotes: dict) -> str:
     print(f"[MAIN LOG] Rendering emotes for text: '{text}' | Emotes dict: {emotes}")
     if not emotes:
         import html
         return html.escape(text)
- 
+
     ranges = []
     for emote_id, positions in emotes.items():
         for pos in positions:
             ranges.append((int(pos['start_position']), int(pos['end_position']), emote_id))
     ranges.sort(key=lambda x: x[0])
- 
+
     import html
     import re
     result = []
@@ -160,6 +161,7 @@ def render_emotes(text: str, emotes: dict) -> str:
     print(f"[MAIN LOG] Emote rendering result: '{rendered}'")
     return rendered
 
+
 def put_wheel_in_foreground():
     print("[MAIN LOG] Putting Wheel window in foreground...")
     import pythoncom
@@ -169,6 +171,7 @@ def put_wheel_in_foreground():
         shell = the_client.Dispatch("WScript.Shell", pythoncom.CoInitialize())
         shell.SendKeys("%")
         gui.SetForegroundWindow(handle)
+
 
 def get_wheel_handle_list() -> List[int]:
     all_handles_list = get_all_handles()
@@ -180,6 +183,7 @@ def get_wheel_handle_list() -> List[int]:
             returned_handles.append(handle)
     return returned_handles
 
+
 def get_all_handles() -> List:
     current_handle = 0
     while current_handle == 0:
@@ -190,6 +194,7 @@ def get_all_handles() -> List:
     list_of_handles += next_handles
     list_of_handles += previous_handles
     return list_of_handles
+
 
 def get_half_handles(current_handle: List[int], direction: str) -> List[int]:
     if direction == "next":
@@ -207,6 +212,7 @@ def get_half_handles(current_handle: List[int], direction: str) -> List[int]:
         else:
             got_a_new_window = False
     return half_handles_list
+
 
 def test_for_best_viewers(message: str):
     message_stripped = message.replace('"', "").replace("'", "").replace(
@@ -229,14 +235,17 @@ def test_for_best_viewers(message: str):
         return True
     return False
 
+
 def test_for_bot(message):
     contains_best_viewers = test_for_best_viewers(message)
     print(f"[MAIN LOG] Bot check result for message '{message}': {contains_best_viewers}")
     return contains_best_viewers
 
+
 # Set True to also run the check on the OWNER's messages (not only first messages), so you can
 # paste BAD_CANDIDATE from your own account. The ban itself still only happens for first messages.
 CANCER_TEST_AS_OWNER = False
+
 
 def test_for_cancer(message: ChatMessage) -> bool:
     """First message made of >80% fancy-unicode lookalike characters (see cancer_filter.py)."""
@@ -248,6 +257,7 @@ def test_for_cancer(message: ChatMessage) -> bool:
     is_cancer = is_cancer_message(message.text)
     print(f"[MAIN LOG] Cancer check for {message.user.name}: ratio={ratio:.2f} chars={count} -> {is_cancer}")
     return is_cancer
+
 
 async def begin_ban_countdown(message: ChatMessage):
     print(f"[MAIN LOG] Starting ban countdown for user: {message.user.name}")
@@ -317,6 +327,7 @@ async def execute_queue_action(command_name: str, chat_bot=None, custom_arg: str
 
     return result
 
+
 async def test_message_for_queue(msg: ChatMessage, twitch):
     """Handles all demo queue commands."""
     text  = msg.text.strip()
@@ -368,6 +379,7 @@ async def test_message_for_queue(msg: ChatMessage, twitch):
             # All owner commands log to console only
             await push_overlay_event({"type": "log", "message": result})
 
+
 async def test_message_for_violations(bot: Chat, message: ChatMessage) -> bool:
     is_bot = test_for_bot(message.text) or test_for_cancer(message)
     if (is_bot):
@@ -385,6 +397,7 @@ async def test_message_for_violations(bot: Chat, message: ChatMessage) -> bool:
         return True
     return False
 
+
 async def auto_spinner(spin):
     print(f"[MAIN LOG] auto_spinner task started. Initial spin arg: {spin}")
     if spin:
@@ -397,10 +410,12 @@ async def auto_spinner(spin):
                 send_spin()
                 await asyncio.sleep(AUTO_SLEEP)
 
+
 async def on_ready(ready_event: EventData):
     print('Bot is ready for work, joining channels')
     print(f"[MAIN LOG] Joining room: {TARGET_CHANNEL}")
     await ready_event.chat.join_room(TARGET_CHANNEL)
+
 
 async def test_message_for_skip(bot: Chat, msg: ChatMessage):
     if (msg.text.lower() == "skip"):
@@ -410,10 +425,12 @@ async def test_message_for_skip(bot: Chat, msg: ChatMessage):
         return True
     return False
 
+
 def write_to_file(string: str, filename: str) -> None:
     print(f"[MAIN LOG] Writing string '{string}' to file: {filename}")
     with open(filename, mode="w") as file_object:
         file_object.write(string)
+
 
 async def test_message_for_abort(msg: ChatMessage):
     if (msg.text.lower() == "abort"):
@@ -423,10 +440,12 @@ async def test_message_for_abort(msg: ChatMessage):
         return True
     return False
 
+
 async def test_message_for_music_hints(msg: ChatMessage):
     if msg.text[:5] == "hints":
         print(f"[MAIN LOG] hints requested by {msg.user.name}")
         await msg.reply(f"Here are the music hints:{MUSIC_HINTS}")
+
 
 async def test_message_for_filter(msg: ChatMessage):
     text = msg.text.strip()
@@ -489,14 +508,17 @@ async def test_message_for_filter(msg: ChatMessage):
     await set_filter_param(param, value)
     await msg.reply(f"ASCII filter: {param} set to {value}.")
 
+
 async def set_abort(set_to: bool):
     global ABORT
     print(f"[MAIN LOG] Global ABORT set to: {set_to}")
     ABORT = set_to
 
+
 async def get_abort():
     global ABORT
     return ABORT
+
 
 async def test_command(cmd: ChatCommand):
     print(f"[MAIN LOG] Received chat command: !{cmd.name} with params: {cmd.parameter}")
@@ -504,6 +526,7 @@ async def test_command(cmd: ChatCommand):
         await cmd.reply('you did not tell me what to reply with')
     else:
         await cmd.reply(f'{cmd.user.name}: {cmd.parameter}')
+
 
 def send_spin():
     print(f"[MAIN LOG] Connecting to socket {HOST}:{PORT} to send spin trigger...")
@@ -515,6 +538,7 @@ def send_spin():
     except Exception as exc:
         print(f"[MAIN LOG ERROR] Socket send_spin failed: {exc}")
 
+
 def get_opera():
     print(f"[MAIN LOG] Registering Opera browser at path: {OPERA_PATH}")
     import webbrowser
@@ -522,6 +546,7 @@ def get_opera():
         'opera', None, webbrowser.BackgroundBrowser(OPERA_PATH)
         )
     webbrowser.get("opera")
+
 
 async def test_message_for_song(msg: ChatMessage):
     clean_text = msg.text.lower().replace(" ", "")
@@ -551,15 +576,18 @@ GEN_POKE_DICT = {
     9: (906, 1025),
     }
 
+
 def random_pokemon(dex_min, dex_max):
     chosen = random.sample(range(dex_min, dex_max), 1)[0]
     print(f"[MAIN LOG] Selected random pokemon index {chosen} between {dex_min} and {dex_max}")
     return chosen
 
+
 def poke_logger(dex: int):
     print(f"[MAIN LOG] Logging pokemon dex #{dex} to file {POKE_LOG}")
     with open(POKE_LOG, "a") as log_file:
         log_file.write(str(dex) + "\n")
+
 
 async def test_message_for_pokemon(msg: ChatMessage):
     words = msg.text.split(" ")
@@ -586,7 +614,7 @@ async def test_message_for_pokemon(msg: ChatMessage):
         if dex not in range(1, 1025):
             dex = random_pokemon(1, 1025)
         poke_logger(dex)
-        
+
         print(f"[MAIN LOG] Enqueuing Pokémon event for dex #{dex}")
         await queue_pokemon(dex)
 
@@ -595,6 +623,7 @@ async def test_message_for_pokemon(msg: ChatMessage):
 #     if words[0] in ["!add", "add", "submit", "!submit", "queue", "!queue"]:
 #         print(f"[MAIN LOG] Submission trigger detected from {msg.user.name}")
 #         await msg.reply("No viewerlevels!")
+
 
 async def test_message_for_banned_terms(bot: Chat, msg: ChatMessage):
     words = msg.text.split(" ")
@@ -611,8 +640,10 @@ async def test_message_for_banned_terms(bot: Chat, msg: ChatMessage):
                 msg.id
                 )
 
+
 def tomtest(testword, wordlist):
     return (testword in wordlist) or (wordlist[0].lower() == testword)
+
 
 async def test_message_for_tom_scott(msg: ChatMessage):
     tomwords = ["tom", "scott"]
@@ -631,12 +662,14 @@ async def test_message_for_tom_scott(msg: ChatMessage):
             if tomtest(tomword, words):
                 await play_me(None, scene_dict["tomscott"], sleep_time=5)
 
+
 async def test_message_for_outtake(msg: ChatMessage):
     words = msg.text.split(" ")
     if words[0].lower() == "outtake":
         if msg.user.name.lower() == "darkshoxx":
             print("Status: Outtake")
             await play_me(None, scene_dict["outtake"], sleep_time=7)
+
 
 class InheritedBot(Chat):
     COOLDOWN_DICT = {}
@@ -676,6 +709,7 @@ class InheritedBot(Chat):
                 "badges": list(msg.user.badges.keys()) if msg.user.badges else [],
             })
 
+
 def kill_inactive_players(bot: InheritedBot):
     players_to_kill = []
     for player, cooldown in bot.COOLDOWN_DICT.items():
@@ -685,6 +719,7 @@ def kill_inactive_players(bot: InheritedBot):
     print(f"[MAIN LOG] Removing inactive cooldown players: {players_to_kill}")
     for player in players_to_kill:
         bot.COOLDOWN_DICT.pop(player)
+
 
 async def toggle_autospin(msg: ChatMessage):
     global auto_spin
@@ -701,6 +736,7 @@ async def toggle_autospin(msg: ChatMessage):
                     f"{msg.user.name} has turned on Autospin!"
                     )
             auto_spin = not auto_spin
+
 
 async def test_message_for_spin(bot: InheritedBot, msg: ChatMessage):
     if (msg.text.lower() == "spin"):
@@ -737,8 +773,9 @@ async def test_message_for_spin(bot: InheritedBot, msg: ChatMessage):
             print(f"[MAIN LOG] {msg.user.name} successfully redeemed spin.")
             await msg.reply(f"{msg.user.name} Successfully redeemed SPIN")
             send_spin()
-            await push_overlay_event({"type":"spin", "user": msg.user.name})
+            await push_overlay_event({"type": "spin", "user": msg.user.name})
             spin = False
+
 
 async def listen_for_overlay_commands(chat_bot):
     """Listens for queue actions triggered by the Web Overlay Dashboard."""
@@ -782,10 +819,11 @@ async def listen_for_overlay_commands(chat_bot):
 
 stop_event = None
 
+
 async def run():
     global stop_event
     stop_event = asyncio.Event()
-    
+
     print("Bot starting in 2 seconds...")
     print("MSG for tom scott")
     await asyncio.sleep(2)
@@ -830,13 +868,13 @@ async def run():
 
     print("[MAIN LOG] Initializing video queue in websocket module...")
     await start_video_queue()
-    
+
     print("[MAIN LOG] Toggling webcam active status...")
     await toggle_webcam_active()
-    
+
     print(f"[MAIN LOG] Opening activity feed: {SE_ACTIVITY_FEED_URL}")
     webbrowser.open(SE_ACTIVITY_FEED_URL)
-    
+
     print(f"[MAIN LOG] Opening playlist: {BACKUP_PLAYLIST}")
     webbrowser.open(BACKUP_PLAYLIST)
 
@@ -863,6 +901,7 @@ running = False
 node_process = None
 import subprocess
 
+
 def start_bot():
     global bot_thread
     print("[MAIN LOG] start_bot() called.")
@@ -873,23 +912,25 @@ def start_bot():
     bot_thread.start()
     print("[MAIN LOG] Launched bot_thread.")
 
+
 def stop_bot():
     global bot_thread, stop_event, loop
     print("[MAIN LOG] stop_bot() called.")
     if loop and loop.is_running() and stop_event is not None:
         print("[MAIN LOG] Signaling stop_event threadsafe...")
         loop.call_soon_threadsafe(stop_event.set)
-        
+
         # Cancel all remaining pending asyncio tasks in loop
         def _cancel_tasks():
             for task in asyncio.all_tasks(loop):
                 task.cancel()
         loop.call_soon_threadsafe(_cancel_tasks)
-    
+
     if bot_thread and bot_thread.is_alive():
         print("[MAIN LOG] Joining bot_thread with timeout=3s...")
         bot_thread.join(timeout=3)
         print("[MAIN LOG] bot_thread join finished.")
+
 
 def run_bot():
     global loop
@@ -897,12 +938,13 @@ def run_bot():
     local_loop = asyncio.new_event_loop()
     loop = local_loop
     asyncio.set_event_loop(local_loop)
-    
+
     try:
         local_loop.run_until_complete(run())
     finally:
         print("[MAIN LOG] Closing local event loop in run_bot().")
         local_loop.close()
+
 
 def script_load(settings):
     global node_process
@@ -916,6 +958,7 @@ def script_load(settings):
     )
     print(f"[MAIN LOG] Node process PID: {node_process.pid}")
     start_bot()
+
 
 def script_unload():
     print("[MAIN LOG] OBS script_unload() called.")
@@ -931,6 +974,7 @@ def script_unload():
             print(f"[MAIN LOG ERROR] Failed to kill node process: {e}")
         node_process = None
         print("[MAIN LOG] Node process terminated.")
+
 
 if __name__ == "__main__" and not IN_OBS:
     print("[MAIN LOG] Running main script directly.")

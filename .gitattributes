@@ -1,0 +1,2 @@
+# Text files use Unix line endings (LF) in the repo and on disk. Binary files are detected and left alone.
+* text=auto eol=lf

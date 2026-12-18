@@ -39,15 +39,18 @@ _fuzzy_pending: Optional[dict] = None
 
 # ── Persistence & Initialization ──────────────────────────────────────────────
 
+
 def _save():
     with open(QUEUE_FILE, "w", encoding="utf-8") as f:
         json.dump(_queue, f, indent=2, ensure_ascii=False)
+
 
 def _load_usual_labels() -> list[str]:
     if not os.path.exists(LABELS_FILE):
         return []
     with open(LABELS_FILE, encoding="utf-8") as f:
         return [l.strip() for l in f if l.strip()]
+
 
 def _rebuild_usuals():
     subs = [e for e in _queue if e["type"] == "submission"]
@@ -57,6 +60,7 @@ def _rebuild_usuals():
     for label in usuals:
         _queue.append({"type": "usual", "game": label})
     _save()
+
 
 def load_queue():
     global _queue
@@ -69,6 +73,7 @@ def load_queue():
     else:
         _queue = []
     _rebuild_usuals()
+
 
 def _remove_usual_label(label: str):
     if not os.path.exists(LABELS_FILE):
@@ -86,6 +91,7 @@ def _remove_usual_label(label: str):
         f.writelines(new_lines)
 
 # ── Queue Ordering ────────────────────────────────────────────────────────────
+
 
 def _sort_queue():
     subs    = [e for e in _queue if e["type"] == "submission"]
@@ -111,12 +117,14 @@ def _sort_queue():
     _queue.extend(usuals)
     _save()
 
+
 def _promote_if_needed(user_lower: str):
     for e in _queue:
         if e["type"] == "submission" and e["user"].lower() == user_lower and e["weight"]:
             e["weight"] = False
             break
     _sort_queue()
+
 
 def _log_done(entry: dict):
     now = datetime.datetime.now(tz=BRITISH_TZ)
@@ -134,6 +142,7 @@ def _log_done(entry: dict):
 
 # ── Public Accessors ──────────────────────────────────────────────────────────
 
+
 async def queue_is_open() -> bool:
     try:
         import aiohttp
@@ -144,11 +153,14 @@ async def queue_is_open() -> bool:
     except Exception:
         return False
 
+
 def top_entry() -> Optional[dict]:
     return _queue[0] if _queue else None
 
+
 def second_entry() -> Optional[dict]:
     return _queue[1] if len(_queue) > 1 else None
+
 
 def _format_entry(e: dict) -> str:
     if e["type"] == "usual":
@@ -158,10 +170,12 @@ def _format_entry(e: dict) -> str:
     tag = "[Weighted]" if e["weight"] else "[Submission]"
     return f"{tag} {label}"
 
+
 def user_submissions(user_lower: str) -> list[dict]:
     return [e for e in _queue if e["type"] == "submission" and e["user"].lower() == user_lower]
 
 # ── Commands Execution Logic ──────────────────────────────────────────────────
+
 
 async def cmd_enter(msg, twitch=None) -> str:
     if not await queue_is_open():
@@ -214,6 +228,7 @@ async def cmd_enter(msg, twitch=None) -> str:
     else:
         return f"@{user} No game name received — you're in the queue as '{user}'."
 
+
 def handle_potential_reply(msg) -> bool:
     lower = msg.user.name.lower()
     if lower not in _pending_reply:
@@ -227,6 +242,7 @@ def handle_potential_reply(msg) -> bool:
     _pending_name[lower] = text
     _pending_reply[lower].set()
     return True
+
 
 def cmd_leave(msg) -> str:
     user  = msg.user.name
@@ -244,13 +260,16 @@ def cmd_leave(msg) -> str:
     _save()
     return f"@{user} Removed all your submissions from the queue."
 
+
 def cmd_current() -> str:
     e = top_entry()
     return f"Current: {_format_entry(e)}" if e else "The queue is empty."
 
+
 def cmd_peek() -> str:
     e = second_entry()
     return f"Next up: {_format_entry(e)}" if e else "Nothing next in the queue."
+
 
 def get_top_game_name() -> Optional[str]:
     """Helper to extract the game name from the top queue entry regardless of type."""
@@ -263,6 +282,7 @@ def get_top_game_name() -> Optional[str]:
         return top.get("game")  # None if user hasn't named it yet
     return None
 
+
 async def _get_category_viewers(twitch, game_id: str) -> int:
     total = 0
     pages = 0
@@ -272,6 +292,7 @@ async def _get_category_viewers(twitch, game_id: str) -> int:
         if pages >= 500:
             break
     return total
+
 
 async def _log(message: str):
     """Push a log-only event to the server console (does not broadcast to overlays)."""
@@ -286,6 +307,7 @@ async def _log(message: str):
     except Exception:
         pass
 
+
 async def _apply_category(twitch, broadcaster_id: str, cat) -> str:
     if twitch and broadcaster_id:
         await twitch.modify_channel_information(broadcaster_id=broadcaster_id, game_id=cat.id)
@@ -299,9 +321,11 @@ async def _apply_category(twitch, broadcaster_id: str, cat) -> str:
 
     return f"Category set to '{cat.name}'."
 
+
 async def _apply_category_by_id(twitch, broadcaster_id: str, game_id: str):
     if twitch and broadcaster_id:
         await twitch.modify_channel_information(broadcaster_id=broadcaster_id, game_id=game_id)
+
 
 async def _set_twitch_category(twitch, broadcaster_id: str, game_name: str) -> str:
     global _fuzzy_pending
@@ -377,6 +401,7 @@ async def resolve_fuzzy_answer(text: str, twitch, broadcaster_id: str) -> Option
     except ValueError:
         return None
 
+
 async def cmd_set(twitch, broadcaster_id: str, custom_game: Optional[str] = None) -> str:
     """
     Sets the Twitch category.
@@ -394,11 +419,13 @@ async def cmd_set(twitch, broadcaster_id: str, custom_game: Optional[str] = None
 
 # ── Demo shortcuts (the files in DEMOS_PATH) ──────────────────────────────────
 
+
 def _label_from_filename(stem: str) -> str:
     """Same transformation as files_writer.py, so a queue label maps back to its shortcut.
     Keep the two in sync: drop the word 'Demo', collapse whitespace, strip."""
     name = re.sub(r'\bDemo\b', '', stem, flags=re.IGNORECASE)
     return re.sub(r'\s+', ' ', name).strip()
+
 
 def _find_shortcut(label: str) -> Optional[Path]:
     """The shortcut file in DEMOS_PATH whose label equals `label` (oldest first, like the writer)."""
@@ -415,6 +442,7 @@ def _find_shortcut(label: str) -> Optional[Path]:
             return f
     return None
 
+
 def _remove_shortcut(entry: dict) -> str:
     """Delete the shortcut of a demo that just finished, so re-running files_writer.py doesn't bring it back."""
     if not REMOVE_PLAYED_SHORTCUTS or entry["type"] != "usual":
@@ -427,6 +455,7 @@ def _remove_shortcut(entry: dict) -> str:
         return f"Removed shortcut '{path.name}'."
     except OSError as exc:
         return f"Could not remove shortcut '{path.name}': {exc}"
+
 
 async def _launch_shortcut(entry: dict) -> str:
     """Open the shortcut of the demo that is now active (same as double-clicking it)."""
@@ -488,6 +517,7 @@ async def cmd_open() -> str:
         pass
     return "Queue is now open! Use !enter to join."
 
+
 async def cmd_close() -> str:
     try:
         import aiohttp
@@ -497,14 +527,17 @@ async def cmd_close() -> str:
         pass
     return "Queue is now closed."
 
+
 def cmd_bingo() -> str:
     return f"Generate your bingo card here: {BINGO_URL}"
+
 
 def cmd_reload_labels() -> str:
     _rebuild_usuals()  # This reconstructs usuals and calls _save() internally
     usual_count = sum(1 for e in _queue if e["type"] == "usual")
     total_count = len(_queue)
     return f"Reloaded labels from files.txt. ({usual_count} usual demos, {total_count} total in queue)."
+
 
 # Auto-initialize state when module loading finishes
 load_queue()

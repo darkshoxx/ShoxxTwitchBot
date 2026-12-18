@@ -3,6 +3,23 @@
 All notable changes to this project are listed here, newest first.
 The version number lives in `pyproject.toml`. The `package.json` files in `stream-overlay/` and `stream-overlay/public/tranisitions/` follow it.
 
+## 1.0.1 - 2026-12-18
+
+Result of code review task 2 (linting). No change to what the code does.
+
+### Changed
+
+- All text files use Unix line endings (LF). A new `.gitattributes` file keeps it that way.
+- Trailing whitespace removed, and every text file ends with one line break.
+- Python files: two blank lines around top-level functions and classes, and a few spacing corrections.
+- `.flake8` is now read by flake8. It allows long lines and aligned assignments, and no longer requires plugins.
+
+### Removed
+
+- `.pre-commit-config.yaml`, `bandit.yaml` and `.prettierrc.yaml`. Pre-commit is no longer used.
+- `todo.txt`. Its items are done.
+- `done.txt` and `pokelog.txt` are no longer tracked. They are runtime files.
+
 ## 1.0.0 - 2026-12-18
 
 First numbered version. Result of code review task 1 (security and versioning).

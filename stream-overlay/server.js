@@ -150,10 +150,10 @@ async function refreshBrowserSources() {
   try {
     // 1. Get a list of all inputs in OBS
     const { inputs } = await obs.call('GetInputList');
-    
+
     // 2. Filter for browser sources ('browser_source' is the internal OBS id)
     const browserInputs = inputs.filter(input => input.inputKind === 'browser_source');
-    
+
     console.log(`[obs] Refreshing ${browserInputs.length} browser sources...`);
 
     // 3. Fire the refresh command for each one

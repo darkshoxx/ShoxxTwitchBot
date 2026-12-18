@@ -10,6 +10,7 @@ pokelog.txt
 stream-overlay/public/assets/videos/
 demo_tools/token.json
 # Runtime data written while the bot runs
+/done.txt
 /current_queue.json
 stream-overlay/public/assets/current_queue.json
 stream-overlay/public/assets/done.txt

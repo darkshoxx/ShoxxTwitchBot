@@ -1,0 +1,84 @@
+Line endings as stored by version control. Run by the user on 2026-12-18, pasted to the reviewer.
+
+Command 1: git config core.autocrlf
+Result (reported by the user): false
+
+Command 2: git ls-files --eol
+Columns: i/ = as stored in the repo, w/ = as on disk.
+
+i/lf    w/crlf  attr/                   .flake8
+i/crlf  w/crlf  attr/                   .gitignore
+i/lf    w/lf    attr/                   .pre-commit-config.yaml
+i/lf    w/lf    attr/                   .prettierrc.yaml
+i/lf    w/lf    attr/                   CHANGELOG.md
+i/lf    w/crlf  attr/                   LICENSE
+i/lf    w/lf    attr/                   README.md
+i/lf    w/lf    attr/                   bandit.yaml
+i/lf    w/crlf  attr/                   banned_terms.txt
+i/lf    w/lf    attr/                   cancer_filter.py
+i/lf    w/lf    attr/                   code_review/1.md
+i/lf    w/lf    attr/                   code_review/1_history_scan.json
+i/crlf  w/crlf  attr/                   code_review/1_installed_versions.txt
+i/crlf  w/crlf  attr/                   code_review/1_installed_versions_python310.txt
+i/crlf  w/crlf  attr/                   code_review/1_installed_versions_tools_env.txt
+i/lf    w/lf    attr/                   code_review/report_meta.md
+i/lf    w/lf    attr/                   demo_queue.py
+i/lf    w/lf    attr/                   demo_tools/IntroGen/intro/intro-sound.js
+i/lf    w/lf    attr/                   demo_tools/IntroGen/intro/intro.html
+i/lf    w/lf    attr/                   demo_tools/IntroGen/intro/render.mjs
+i/lf    w/lf    attr/                   demo_tools/IntroGen/package.json
+i/crlf  w/crlf  attr/                   demo_tools/IntroGen/public/css/tokens.css
+i/lf    w/lf    attr/                   demo_tools/discord_scraper.py
+i/crlf  w/crlf  attr/                   demo_tools/files_writer.py
+i/lf    w/lf    attr/                   demo_tools/make_thumbnails.py
+i/crlf  w/crlf  attr/                   demo_tools/playtest_editor.py
+i/lf    w/lf    attr/                   demo_tools/playtest_paths.py
+i/lf    w/lf    attr/                   demo_tools/upload_playtests.py
+i/mixed w/mixed attr/                   done.txt
+i/crlf  w/crlf  attr/                   main.py
+i/lf    w/lf    attr/                   no_console.py
+i/lf    w/lf    attr/                   package.json
+i/crlf  w/crlf  attr/                   pokelog.txt
+i/crlf  w/crlf  attr/                   pokemon.py
+i/-text w/-text attr/                   pokename_new.wav
+i/lf    w/lf    attr/                   pyproject.toml
+i/lf    w/crlf  attr/                   requirements-dev.txt
+i/lf    w/crlf  attr/                   requirements.txt
+i/lf    w/lf    attr/                   stream-overlay/overlays/alerts.html
+i/lf    w/lf    attr/                   stream-overlay/overlays/background.html
+i/lf    w/lf    attr/                   stream-overlay/overlays/bingo-board.html
+i/lf    w/lf    attr/                   stream-overlay/overlays/bingo-called.html
+i/lf    w/lf    attr/                   stream-overlay/overlays/bingo-plugboard.html
+i/crlf  w/crlf  attr/                   stream-overlay/overlays/border-16x9.html
+i/crlf  w/crlf  attr/                   stream-overlay/overlays/border-4x3.html
+i/crlf  w/crlf  attr/                   stream-overlay/overlays/chat.html
+i/crlf  w/crlf  attr/                   stream-overlay/overlays/hud.html
+i/lf    w/lf    attr/                   stream-overlay/overlays/index.html
+i/lf    w/lf    attr/                   stream-overlay/overlays/livesplit.html
+i/lf    w/lf    attr/                   stream-overlay/overlays/notescam.html
+i/lf    w/lf    attr/                   stream-overlay/overlays/queue-control.html
+i/lf    w/lf    attr/                   stream-overlay/overlays/queue-overlay.html
+i/crlf  w/crlf  attr/                   stream-overlay/overlays/webcam.html
+i/crlf  w/crlf  attr/                   stream-overlay/package.json
+i/lf    w/lf    attr/                   stream-overlay/public/assets/bingo-labels.txt
+i/none  w/none  attr/                   stream-overlay/public/assets/placeholder.txt
+i/crlf  w/crlf  attr/                   stream-overlay/public/css/theme.css
+i/lf    w/lf    attr/                   stream-overlay/public/css/tokens.css
+i/lf    w/lf    attr/                   stream-overlay/public/js/chromakey.js
+i/lf    w/lf    attr/                   stream-overlay/public/js/layout.js
+i/lf    w/lf    attr/                   stream-overlay/public/js/ws-client.js
+i/-text w/-text attr/                   stream-overlay/public/masks/HexMask400400.png
+i/lf    w/lf    attr/                   stream-overlay/public/masks/webcam-hex-400.svg
+i/lf    w/lf    attr/                   stream-overlay/public/tranisitions/capture.js
+i/lf    w/lf    attr/                   stream-overlay/public/tranisitions/hex-stinger.html
+i/-text w/-text attr/                   stream-overlay/public/tranisitions/hex-stinger.webm
+i/-text w/-text attr/                   stream-overlay/public/tranisitions/hex-wave-with-edge.webm
+i/crlf  w/crlf  attr/                   stream-overlay/public/tranisitions/hex-wave.html
+i/-text w/-text attr/                   stream-overlay/public/tranisitions/hex-wave.webm
+i/lf    w/lf    attr/                   stream-overlay/public/tranisitions/package.json
+i/lf    w/lf    attr/                   stream-overlay/replay_check.js
+i/lf    w/lf    attr/                   stream-overlay/server.js
+i/lf    w/lf    attr/                   sync_bingo_labels.py
+i/crlf  w/crlf  attr/                   todo.txt
+i/lf    w/lf    attr/                   websocket_module.py
+i/lf    w/crlf  attr/                   websocket_module_SLOBS.py

@@ -283,9 +283,9 @@ function enqueue(fn) {
 }
 
 function processQueue() {
-  if (!queue.length) { 
-    showing = false; 
-    return; 
+  if (!queue.length) {
+    showing = false;
+    return;
   }
   showing = true;
   const fn = queue.shift();
@@ -312,8 +312,8 @@ function showAlert({ type, iconHtml, label, title, sub, duration = DURATION }) {
 
     const dismissTimer = setTimeout(() => dismiss(card, resolve), duration);
     card.addEventListener('click', () => {
-      clearTimeout(dismissTimer); 
-      dismiss(card, resolve); 
+      clearTimeout(dismissTimer);
+      dismiss(card, resolve);
     });
   });
 }
@@ -325,9 +325,9 @@ function escHtml(value) {
 
 function dismiss(card, cb) {
   card.classList.add('exiting');
-  card.addEventListener('animationend', () => { 
-    card.remove(); 
-    cb?.(); 
+  card.addEventListener('animationend', () => {
+    card.remove();
+    cb?.();
   }, { once: true });
 }
 

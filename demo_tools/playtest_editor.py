@@ -173,10 +173,10 @@ def build_concat_cmd(src: Path, start: float, end: float, dst: Path) -> list[str
     if USE_INTRO:
         info = probe(INTRO_PATH)
         segments.append((INTRO_PATH, [], info["has_audio"], info["duration"]))
-    
+
     seg_duration = end - start
     segments.append((src, ["-ss", f"{start:.3f}", "-t", f"{seg_duration:.3f}"], vod["has_audio"], seg_duration))
-    
+
     if USE_OUTRO:
         info = probe(OUTRO_PATH)
         segments.append((OUTRO_PATH, [], info["has_audio"], info["duration"]))
@@ -187,13 +187,13 @@ def build_concat_cmd(src: Path, start: float, end: float, dst: Path) -> list[str
 
     cmd = [FFMPEG, "-hide_banner", "-y"]
     filters = []
-    
+
     # Track cumulative durations to compute xfade offsets (subtracting 0.5s overlap per transition)
     durations = []
     for i, (path, options, has_audio, duration) in enumerate(segments):
         cmd += options + ["-i", str(path)]
         filters.append(f"[{i}:v:0]{video_chain}[v{i}base]")
-        
+
         # Standardize audio or generate silence if missing
         if has_audio:
             filters.append(f"[{i}:a:0]aformat=sample_rates={AUDIO_RATE}:channel_layouts=stereo,"
@@ -205,7 +205,7 @@ def build_concat_cmd(src: Path, start: float, end: float, dst: Path) -> list[str
 
     # If we have multiple segments, apply xfade and acrossfade
     n = len(segments)
-    
+
     # Normalize base streams for smooth crossfades
     for i in range(n):
         filters.append(f"[v{i}base]format=yuva420p[v{i}]")
@@ -218,23 +218,23 @@ def build_concat_cmd(src: Path, start: float, end: float, dst: Path) -> list[str
         # Transition 1: Intro -> VOD segment
         current_v = "[v0]"
         current_a = "[a0]"
-        
-        offset = durations[0] - 0.5 # Offset is end of clip 1 minus the 0.5s dissolve duration
-        
+
+        offset = durations[0] - 0.5  # Offset is end of clip 1 minus the 0.5s dissolve duration
+
         for i in range(1, n):
             next_v = f"[v{i}]"
             next_a = f"[a{i}]"
-            
+
             is_last = (i == n - 1)
             out_v = "[v]" if is_last else f"[v_trans{i}]"
             out_a = "[a]" if is_last else f"[a_trans{i}]"
-            
+
             # Video cross dissolve (xfade)
             filters.append(f"{current_v}{next_v}xfade=transition=fade:duration=0.5:offset={max(0, offset):.3f}{out_v}")
-            
+
             # Audio cross fade (acrossfade)
             filters.append(f"{current_a}{next_a}acrossfade=d=0.5{out_a}")
-            
+
             if not is_last:
                 current_v = out_v
                 current_a = out_a

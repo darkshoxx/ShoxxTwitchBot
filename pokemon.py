@@ -45,7 +45,7 @@ async def get_pokemon_type_list(poke_type: str):
         if response.status_code != 200:
             print(f"[POKEMON ERROR LOG] PokéAPI returned status {response.status_code}")
             return []
-            
+
         data = response.json()
         my_list = []
         for entry in data.get("pokemon", []):

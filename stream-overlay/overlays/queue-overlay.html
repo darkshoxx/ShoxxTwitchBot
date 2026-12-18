@@ -123,11 +123,11 @@ function render(entries, isOpen) {
 
   document.getElementById('closed-badge').style.display = isOpen ? 'none' : 'inline';
   const container = document.getElementById('entries');
-  if (!entries.length) { 
-    container.innerHTML = '<div class="q-empty">Queue is empty</div>'; 
-    return; 
+  if (!entries.length) {
+    container.innerHTML = '<div class="q-empty">Queue is empty</div>';
+    return;
   }
-  
+
   container.innerHTML = visibleEntries.map((e,i) => {
     const c = entryColor(e);
     return `<div class="q-entry" style="--ec:${c}">

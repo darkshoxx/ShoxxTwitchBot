@@ -1,6 +1,6 @@
 {
   "name": "stream-overlay",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Local OBS browser-source overlay server for darkshoxx",
   "main": "server.js",
   "scripts": {

@@ -87,6 +87,19 @@ The repo is the automation stack for the darkshoxx Twitch stream. It has three p
 - **Left to the user:** stop tracking the runtime files (1.8), switch the Stream Deck buttons to POST (1.2), add `OVERLAY_KEY` and open the bingo page on the tablet once with the key link (1.1), commit, push, and tag `1.0.0` (1.11).
 - **Left open:** one condition on entry 1.7. The scan result counts only if the run covered all branches; the reviewer has not seen the command that was run. The fixes have been checked on a test copy of the server, not yet in a live stream setup with OBS, the tablet and the Stream Deck.
 
+### Task 2: Linting
+
+- **Report:** `2.md`.
+- **2026-12-18, part 1:** done. 11 entries: 5 fixes, 3 decisions, 3 for information. Tools: flake8 6.0.0 and black 23.11.0 in check-only mode, `node --check`, and a style scan of 66 text files. No JavaScript, HTML or CSS linter was run, because none is installed or configured.
+- **2026-12-18, part 2:** done. All 11 entries accepted. The user supplied the line ending output (`2_eol.txt`) and said pre-commit is no longer used. The user also asked for `todo.txt` to be deleted.
+- **2026-12-18, part 3:** done. Line endings set to LF with a new `.gitattributes`; trailing whitespace and missing final line breaks fixed; Python blank lines and spacing fixed; `.flake8` repaired; `.pre-commit-config.yaml`, `bandit.yaml`, `.prettierrc.yaml` and `todo.txt` deleted. 31 existing files changed. Verified: the parsed structure of all 14 Python files is unchanged, and the other files differ only in whitespace. Details and deviations are in `2.md` under "Part 3 record".
+  - Closing steps: no tests exist yet. README not touched. Version bumped in the third digit. Changelog entry added.
+- **Version before and after:** 1.0.0 before, 1.0.1 after.
+- **Correction to task 1:** the root `done.txt` was missed in `.gitignore`, and `pokelog.txt` was ignored but still tracked (entry 2.10). The user fixed both.
+- **Addition to the orientation scan record:** `demo_tools/IntroGen/` was not in the record. It holds `intro/intro.html`, `intro/intro-sound.js`, `intro/render.mjs`, `public/css/tokens.css` and a `package.json` without a version (puppeteer, three). In task 2 its files were covered by the style scan and the syntax check, not read line by line.
+- **Left to the user:** `git add --renormalize .`, the live check, commit, push, tag `1.0.1`.
+- **Left open:** flake8 still reports 17 findings: 16 passed to tasks 7 and 9, and one deliberate comment alignment.
+
 ## Carried forward to later tasks
 
 Items found during an earlier task that belong to a later one. Each is removed from this list when its task picks it up.
@@ -99,14 +112,19 @@ Items found during an earlier task that belong to a later one. Each is removed f
 - `.gitignore` ignores `package-lock.json`, so the exact Node versions are not in version control. (From task 1)
 - `obs-websocket-js` is declared in the root `package.json` but used by `stream-overlay/server.js`, whose own `package.json` does not list it. (From task 1)
 - The versions recorded in task 1 are the evidence to start from.
+- `requirements-dev.txt` still lists `pre-commit`, which is no longer used. flake8 is used by the review but is listed nowhere and is installed in neither bot environment. (From task 2)
+- `demo_tools/IntroGen/package.json` is a fourth Node manifest (puppeteer, three). (From task 2)
 
 ### For task 6 (structure)
 
 - Runtime data sits inside `stream-overlay/public/`, where the overlay server serves it as static files. (From task 1, entry 1.8)
 - `current_queue.json` exists twice: in the repo root, which the code uses, and under `stream-overlay/public/assets/`. (From the orientation scan)
+- `done.txt` also exists twice: the root copy is the one the bot writes, the copy under `stream-overlay/public/assets/` is old. (From task 2)
+- `demo_tools/IntroGen/public/css/tokens.css` is a copy of the overlay server's `tokens.css`. (From task 2)
 
 ### For task 7 (naming and README)
 
+- The variable name `l` is used in 7 places (flake8 E741). The places are listed in `2.md`, entry 2.9. (From task 2)
 - `README.md` describes only the original chat bot and is out of date. (From the orientation scan)
 - The README must cover what task 1 changed: the `OVERLAY_KEY` setting and the tablet link, and that the Stream Deck routes are POST only. (From task 1, part 3)
 - The folder `stream-overlay/public/tranisitions` is misspelt. (From the orientation scan)
@@ -117,6 +135,7 @@ Items found during an earlier task that belong to a later one. Each is removed f
 
 ### For task 9 (best practice)
 
+- Lint findings left in task 2 because they need the code to run: 2 imports that look unused, 1 repeated import, 1 unused variable, 1 f-string with nothing to fill in, 4 imports not at the top of the file. The places are listed in `2.md`, entry 2.9. (From task 2)
 - `websocket_module_SLOBS.py` appears to be unused, and `main.py` and `websocket_module.py` contain blocks of commented-out code. (From the orientation scan)
 
 ### For task 10 (history, branches, vulnerable versions)

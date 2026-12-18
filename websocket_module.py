@@ -59,7 +59,7 @@ poke_vid_dict = {
 }
 
 
-POKE_QUEST_WAIT = 5 
+POKE_QUEST_WAIT = 5
 POKE_ANS_WAIT = 5
 
 # ── Video length ──────────────────────────────────────────────────────────────
@@ -101,6 +101,7 @@ async def push_overlay_event(payload: dict):
     except Exception as exc:
         print(f"[WS ERROR LOG] push_overlay_event failed: {exc}")
 
+
 def _enqueue_payload(payload: dict):
     """Safely adds a payload to the video queue across thread boundaries."""
     if _video_queue is not None and _main_loop is not None:
@@ -118,10 +119,12 @@ def _enqueue_payload(payload: dict):
     else:
         print("[WS WARNING LOG] _video_queue or _main_loop is None! Cannot enqueue item.")
 
+
 async def queue_pokemon(dex: int):
     """Enqueues a Pokémon event payload for sequential processing."""
     print(f"[WS LOG] Enqueuing pokemon event for dex #{dex}")
     _enqueue_payload({"type": "pokemon", "dex": dex})
+
 
 async def _video_consumer():
     """Single consumer — handles sequential playback and on-demand video generation."""
@@ -131,37 +134,37 @@ async def _video_consumer():
             print("[WS LOG] Worker waiting on _video_queue.get()...")
             payload = await _video_queue.get()
             print(f"[WS LOG] Worker retrieved item from queue: {payload}")
-            
+
             event_type = payload.get("type", "video")
-            
+
             if event_type == "pokemon":
                 dex = payload["dex"]
-                
+
                 # 1. Generate Question Video on demand
                 print(f"[WS LOG] Consumer generating question video for dex #{dex}")
                 await asyncio.to_thread(generate_question_video, dex)
                 await asyncio.sleep(0.5)
-                
+
                 # Push Question Video
                 q_src = f"/assets/videos/{poke_vid_dict['question']}"
                 print(f"[WS LOG] Pushing question video alert: {q_src}")
                 await push_overlay_event({"type": "video", "src": q_src, "duration": POKE_QUEST_WAIT})
-                
+
                 # 2. Wait display delay before generating answer
                 print("[WS LOG] Sleeping 12 seconds for chat guessing window...")
                 await asyncio.sleep(12)
-                
+
                 # 3. Generate Answer Video on demand
                 print(f"[WS LOG] Consumer generating answer video for dex #{dex}")
                 await asyncio.to_thread(generate_answer_video, dex)
                 await asyncio.sleep(0.5)
-                
+
                 # Push Answer Video
                 a_src = f"/assets/videos/{poke_vid_dict['answer']}"
                 print(f"[WS LOG] Pushing answer video alert: {a_src}")
                 await push_overlay_event({"type": "video", "src": a_src, "duration": POKE_ANS_WAIT})
                 await asyncio.sleep(10)
-                
+
             else:
                 if payload.get("type", "video") == "video" and payload.get("src"):
                     payload["duration"] = await resolve_video_duration(payload["src"], payload.get("duration"))
@@ -169,11 +172,12 @@ async def _video_consumer():
                 duration = payload.get("duration") or FALLBACK_VIDEO_SECONDS
                 print(f"[WS LOG] Sleeping for duration of video: {duration:.1f}s")
                 await asyncio.sleep(duration)
-                
+
             _video_queue.task_done()
             print("[WS LOG] Video task completed. Task_done called.")
         except Exception as exc:
             print(f"[WS ERROR LOG] Exception inside _video_consumer loop: {exc}")
+
 
 async def start_video_queue():
     """Call once inside the running event loop to initialize queue and consumer."""
@@ -183,6 +187,7 @@ async def start_video_queue():
     _video_queue = asyncio.Queue()
     _consumer_task = asyncio.create_task(_video_consumer())
     print(f"[WS LOG] Queue initialized and _consumer_task created: {_consumer_task}")
+
 
 async def play_video(src: str, duration=None):
     """Tell the alerts overlay to play a video through the queue.
@@ -215,6 +220,7 @@ async def play_video(src: str, duration=None):
 #     if path:
 #         await play_video(f"/assets/videos/{path}", _SLEEP["poke"])
 
+
 async def toggle_webcam_active():
     from obswebsocket import obsws, requests as obs_requests
     OBS_PW = os.getenv("OBS_PW")
@@ -235,6 +241,7 @@ async def toggle_webcam_active():
 
 _ASSET_ROOT = os.path.join(HERE, "stream-overlay", "public", "assets", "videos")
 
+
 def _list_folder(rel):
     folder = os.path.join(_ASSET_ROOT, rel)
     if not os.path.isdir(folder):
@@ -245,12 +252,15 @@ def _list_folder(rel):
         if f.lower().endswith(".mp4")
     )
 
+
 _duration_cache: dict = {}   # file path -> (mtime, seconds)
+
 
 def _src_to_path(src: str) -> str:
     """'/assets/videos/Loom/open.mp4' -> absolute path on disk."""
     rel = urllib.parse.unquote(src).split("/assets/videos/", 1)[-1]
     return os.path.join(_ASSET_ROOT, *rel.split("/"))
+
 
 def _probe_seconds(path: str):
     """Real length of an mp4 in seconds, read in-process with OpenCV (no ffprobe, so no console window).
@@ -275,6 +285,7 @@ def _probe_seconds(path: str):
         print(f"[WS ERROR LOG] Could not read video length of {path}: {exc}")
     return None
 
+
 async def resolve_video_duration(src: str, fallback=None) -> float:
     """How long the queue should hold this video: its real length + padding, else the fallback."""
     seconds = await asyncio.to_thread(_probe_seconds, _src_to_path(src))
@@ -286,6 +297,7 @@ async def resolve_video_duration(src: str, fallback=None) -> float:
     print(f"[WS LOG] {src}: length unreadable, using fallback {used}s")
     return used
 
+
 async def play_me(index, scene_index: str, sleep_time=None):
     BASE = "/assets/videos/"
     if scene_index in ("7 131", "7 132", "7 133", "7 1 9", "7 777"):
@@ -294,7 +306,7 @@ async def play_me(index, scene_index: str, sleep_time=None):
             "7 132": lambda: _list_folder("TomScott/What"),
             "7 133": lambda: _list_folder("TomScott/Welcome"),
             "7 777": lambda: _list_folder("TomScott"),
-            "7 1 9":  lambda: _list_folder("Outtakes"),
+            "7 1 9": lambda: _list_folder("Outtakes"),
         }
         pool = ts_pools[scene_index]()
         src = random.choice(pool) if pool else None
@@ -310,13 +322,14 @@ FILTER_NAME = "Phase-E"
 FILTER_PARAMS = {
     "cells_h":    {"type": "int",   "default": 160, "min": 1,   "max": 320},
     "cells_v":    {"type": "int",   "default": 40,  "min": 1,   "max": 180},
-    "num_colours":{"type": "int",   "default": 4,   "min": 1,   "max": 20},
+    "num_colours": {"type": "int",   "default": 4,   "min": 1,   "max": 20},
     "tol_x":      {"type": "float", "default": 0.7, "min": 0.0, "max": 2.0},
     "tol_y":      {"type": "float", "default": 0.7, "min": 0.0, "max": 2.0},
     "tol_sat":    {"type": "float", "default": 0.1, "min": 0.0, "max": 1.0},
     "dyn_sat":    {"type": "bool",  "default": True},
     "dyn_val":    {"type": "bool",  "default": False},
 }
+
 
 async def set_filter_param(param: str, value):
     from obswebsocket import obsws, requests as obs_req
