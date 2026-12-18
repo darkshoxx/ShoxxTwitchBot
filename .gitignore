@@ -9,6 +9,12 @@ pokelog.txt
 .pyslobs
 stream-overlay/public/assets/videos/
 demo_tools/token.json
+# Runtime data written while the bot runs
+/current_queue.json
+stream-overlay/public/assets/current_queue.json
+stream-overlay/public/assets/done.txt
+stream-overlay/public/assets/files.txt
+*.bak
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]

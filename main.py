@@ -140,10 +140,16 @@ def render_emotes(text: str, emotes: dict) -> str:
     ranges.sort(key=lambda x: x[0])
  
     import html
+    import re
     result = []
     cursor = 0
     for start, end, emote_id in ranges:
         result.append(html.escape(text[cursor:start]))
+        # The id goes into an HTML attribute: only letters, digits and underscores are used.
+        if not re.fullmatch(r'[A-Za-z0-9_]+', str(emote_id)):
+            result.append(html.escape(text[start:end+1]))
+            cursor = end + 1
+            continue
         result.append(
             f'<img src="https://static-cdn.jtvnw.net/emoticons/v2/{emote_id}'
             f'/default/dark/1.0" class="emote" alt="{html.escape(text[start:end+1])}">'

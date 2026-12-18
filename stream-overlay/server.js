@@ -5,7 +5,11 @@
  * POST /toggle/:source               — Stream Deck toggles notescam / livesplit
  * POST /refresh                      — refresh all OBS browser sources (and reload connected clients)
  * GET  /layout                       — current layout state
- * GET  /test/:type                   — dev helpers
+ * POST /test/:type                   — dev helpers
+ *
+ * Access: requests from this machine are allowed. Any other device needs the shared
+ * key from the environment variable OVERLAY_KEY and then reaches the bingo pages only.
+ * Every route that changes something is POST only.
  *
  * Layout state drives both:
  *   1. OBS scene visibility (via obs-websocket)
@@ -22,9 +26,72 @@ const LABELS_FILE_PATH = path.join(__dirname, 'public/assets/', 'files.txt');
 let OBSWebSocket;
 try { ({ default: OBSWebSocket } = require('obs-websocket-js')); } catch (_) {}
 
+// ── Access control ────────────────────────────────────────
+// This machine: everything. Other devices: only with the shared key, and then only
+// what the bingo pages need. The key comes from the environment and is never in the repo.
+const crypto = require('crypto');
+const OVERLAY_KEY = (process.env.OVERLAY_KEY || '').trim();
+const KEY_COOKIE  = 'overlay_key';
+const REMOTE_PAGES  = new Set(['/bingo-plugboard', '/bingo-called', '/bingo-board']);
+const REMOTE_STATIC = new Set(['/css/tokens.css', '/css/theme.css', '/js/ws-client.js']);
+
+function isLocal(req) {
+  const addr = req.socket.remoteAddress || '';
+  return addr === '::1' || addr.startsWith('127.') || addr.startsWith('::ffff:127.');
+}
+
+function keyMatches(candidate) {
+  if (!OVERLAY_KEY || typeof candidate !== 'string') return false;
+  const a = crypto.createHash('sha256').update(candidate).digest();
+  const b = crypto.createHash('sha256').update(OVERLAY_KEY).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+function cookieKey(req) {
+  for (const part of (req.headers.cookie || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > -1 && part.slice(0, i).trim() === KEY_COOKIE) {
+      try { return decodeURIComponent(part.slice(i + 1).trim()); } catch (_) { return null; }
+    }
+  }
+  return null;
+}
+
+// Browsers send an Origin header when a page calls a server. Only this server's own
+// pages may do that. Callers without the header (the bot, the Stream Deck) pass.
+function originOk(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  return origin.toLowerCase() === `http://${req.headers.host || ''}`.toLowerCase();
+}
+
+function remoteAllowed(req) {
+  if (req.method === 'GET' && (REMOTE_PAGES.has(req.path) || REMOTE_STATIC.has(req.path))) return true;
+  return /^\/bingo\/[a-z]+$/.test(req.path);
+}
+
+function accessGate(req, res, next) {
+  if (!originOk(req)) return res.status(403).json({ error: 'Forbidden origin' });
+  if (isLocal(req)) return next();
+
+  // First visit from another device: the link to a bingo page carries the key.
+  // It is stored in a cookie and removed from the address.
+  if (req.method === 'GET' && REMOTE_PAGES.has(req.path) && keyMatches(req.query.key)) {
+    res.setHeader('Set-Cookie',
+      `${KEY_COOKIE}=${encodeURIComponent(OVERLAY_KEY)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000`);
+    return res.redirect(req.path);
+  }
+  if (!keyMatches(cookieKey(req)) || !remoteAllowed(req)) return res.status(403).json({ error: 'Forbidden' });
+  next();
+}
+
+function wsAllowed({ req }) {
+  return originOk(req) && (isLocal(req) || keyMatches(cookieKey(req)));
+}
+
 const app    = express();
 const server = http.createServer(app);
-const wss    = new WebSocketServer({ server });
+const wss    = new WebSocketServer({ server, verifyClient: wsAllowed });
 const PORT   = 3000;
 
 const fs = require('fs');
@@ -141,6 +208,7 @@ async function setSourceVisible(sceneName, sourceName, visible) {
 }
 
 // ── Static + routes ───────────────────────────────────────
+app.use(accessGate);
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 require('./replay_check')(app, async () => { if (!obs) await connectOBS(); return obs; });
@@ -277,16 +345,16 @@ app.post('/bingo/quicktoggle', (_req, res) => {
   res.json({ ok: true, label: QUICK_TOGGLE_LABEL, called: bingo.called.has(QUICK_TOGGLE_LABEL) });
 });
 
-// ── Queue shortcuts for the Stream Deck (no body, GET or POST, nothing posted to chat) ──
+// ── Queue shortcuts for the Stream Deck (no body, POST only, nothing posted to chat) ──
 // The bot executes them via its WebSocket listener; the result shows in this console
 // ([BOT] ...) and in the queue-control status box.
 function queueCommand(res, command, arg) {
   broadcast({ type: 'queue_command', command, arg });
   res.json({ ok: true, message: `Sent: ${command}${arg ? ' ' + arg : ''}` });
 }
-app.all('/queue/next', (_req, res) => queueCommand(res, 'next'));
-app.all('/queue/no',   (_req, res) => queueCommand(res, 'fuzzy', 'no'));          // "Games + Demos"
-app.all('/queue/pick/:n', (req, res) => {                                         // candidate number
+app.post('/queue/next', (_req, res) => queueCommand(res, 'next'));
+app.post('/queue/no',   (_req, res) => queueCommand(res, 'fuzzy', 'no'));         // "Games + Demos"
+app.post('/queue/pick/:n', (req, res) => {                                        // candidate number
   if (!/^\d+$/.test(req.params.n)) return res.status(400).json({ ok: false, error: 'n must be a number' });
   queueCommand(res, 'fuzzy', req.params.n);
 });
@@ -375,7 +443,7 @@ app.post('/bingo/bingo', (_req, res) => {
 });
 
 // ── Dev helpers ───────────────────────────────────────────
-app.get('/test/:type', (req, res) => {
+app.post('/test/:type', (req, res) => {
   const demos = {
     follow:  { type: 'follow',  user: 'TestViewer' },
     sub:     { type: 'sub',     user: 'TestViewer', months: 1 },
@@ -431,10 +499,18 @@ server.listen(PORT, async () => {
   line('Refresh all visuals', `POST /refresh`);
   line('Open queue',          `POST /queue/open`);
   line('Close queue',         `POST /queue/close`);
-  line('Queue: next',         `POST|GET /queue/next       (no chat message)`);
-  line('Queue: category no',  `POST|GET /queue/no         (answers the "Games + Demos?" prompt)`);
-  line('Queue: category N', `POST|GET /queue/pick/<n>   (answers the prompt with candidate n)`);
-  line('Replay check',        `POST|GET /replay/check`);
+  line('Queue: next',         `POST /queue/next       (no chat message)`);
+  line('Queue: category no',  `POST /queue/no         (answers the "Games + Demos?" prompt)`);
+  line('Queue: category N', `POST /queue/pick/<n>   (answers the prompt with candidate n)`);
+  line('Replay check',        `POST /replay/check`);
+  divider();
+
+  console.log(`   ── Other devices (tablet) ───────────────────────────────`);
+  if (OVERLAY_KEY) {
+    line('Bingo pages only',  `http://<this PC's address>:${PORT}/bingo-plugboard?key=<OVERLAY_KEY>   (once per device)`);
+  } else {
+    line('Blocked',           `OVERLAY_KEY is not set, so only this machine can connect`);
+  }
   divider();
 
   console.log(`   ── Bot endpoints ────────────────────────────────────────`);
@@ -444,8 +520,8 @@ server.listen(PORT, async () => {
   divider();
 
   console.log(`   ── Dev / test ───────────────────────────────────────────`);
-  line('Fire test event',     `GET  /test/follow|sub|resub|pokemon|spin|raid|ban`);
-  line('Layout test',         `GET  /test/layout_notescam|layout_livesplit|layout_both|layout_none`);
+  line('Fire test event',     `POST /test/follow|sub|resub|pokemon|spin|raid|ban`);
+  line('Layout test',         `POST /test/layout_notescam|layout_livesplit|layout_both|layout_none`);
   line('Queue state',         `GET  /queue/state`);
   line('Bingo state',         `GET  /bingo/state`);
   line('Layout state',        `GET  /layout`);

@@ -108,7 +108,7 @@ function entryLabel(e) {
   if (e.type==='usual') return e.game;
   return e.game ? `${e.user} — ${e.game}` : e.user;
 }
-function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 
 function render(entries, isOpen) {
   // Create a unique fingerprint key representing the current queue state

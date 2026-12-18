@@ -1,7 +1,7 @@
 /**
  * stream-overlay/replay_check.js
  *
- * GET|POST /replay/check
+ * POST /replay/check
  *   Runs the whole replay-check sequence server-side over the existing obs-websocket
  *   connection, so the Stream Deck only needs ONE request instead of a 9-step multi-action:
  *
@@ -124,7 +124,7 @@ async function runReplayCheck(obs) {
 module.exports = function registerReplayCheck(app, getObs) {
   let busy = false;
 
-  app.all('/replay/check', async (_req, res) => {
+  app.post('/replay/check', async (_req, res) => {
     if (busy) return res.status(409).json({ ok: false, error: 'Replay check already running' });
     busy = true;
     try {

@@ -180,7 +180,7 @@ function addMessage({ user, text, color, badges = [], isHtml = false }) {
   el.dataset.user = user.toLowerCase();
   el.style.setProperty('--user-color', c);
   el.innerHTML = `
-    <div class="msg-avatar">${initials}</div>
+    <div class="msg-avatar">${escHtml(initials)}</div>
     <div class="msg-body">
       <div class="msg-name">${escHtml(user)}${badgeHtml}</div>
       <div class="msg-text">${isHtml ? text : escHtml(text)}</div>
@@ -193,7 +193,7 @@ function addMessage({ user, text, color, badges = [], isHtml = false }) {
 }
 
 function escHtml(str) {
-  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
 // ── WebSocket chat messages ───────────────────────────────

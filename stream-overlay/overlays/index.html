@@ -334,7 +334,7 @@ function copyUrl(el, path) {
   });
 }
 
-function fire(type) { fetch(`/test/${type}`).catch(() => {}); }
+function fire(type) { fetch(`/test/${type}`, { method: 'POST' }).catch(() => {}); }
 
 function toggle(source) {
   fetch(`/toggle/${source}`, { method: 'POST' }).catch(() => {});

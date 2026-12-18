@@ -302,9 +302,9 @@ function showAlert({ type, iconHtml, label, title, sub, duration = DURATION }) {
       <div class="accent-bar"></div>
       <div class="alert-icon">${iconHtml}</div>
       <div class="alert-text">
-        <div class="alert-label">${label}</div>
-        <div class="alert-title">${title}</div>
-        ${sub ? `<div class="alert-sub">${sub}</div>` : ''}
+        <div class="alert-label">${escHtml(label)}</div>
+        <div class="alert-title">${escHtml(title)}</div>
+        ${sub ? `<div class="alert-sub">${escHtml(sub)}</div>` : ''}
       </div>
       <div class="alert-timer"></div>
     `;
@@ -316,6 +316,11 @@ function showAlert({ type, iconHtml, label, title, sub, duration = DURATION }) {
       dismiss(card, resolve); 
     });
   });
+}
+
+// Event values are text, never markup
+function escHtml(value) {
+  return String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
 function dismiss(card, cb) {
