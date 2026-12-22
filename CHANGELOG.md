@@ -3,6 +3,26 @@
 All notable changes to this project are listed here, newest first.
 The version number lives in `pyproject.toml`. The `package.json` files in `stream-overlay/` and `stream-overlay/public/tranisitions/` follow it.
 
+## 1.0.2 - 2026-12-22
+
+Result of code review task 3 (dependencies). No change to what the code does.
+
+### Changed
+
+- All Python dependencies are declared in `pyproject.toml`, with the exact versions the bot is known to work with. The packages for the `demo_tools` scripts are the optional group `tools`.
+- `pyproject.toml` states the Python version: 3.10 or later.
+- `tzdata` is declared. The bot needs it on Windows and so far only had it through conda.
+- `obs-websocket-js` is declared in `stream-overlay/package.json`, where it is used.
+- The `package.json` files state the Node version: 24 or later.
+- `package-lock.json` files are no longer ignored, so the exact Node versions are part of the repo.
+- `WhoDisPokemon` is a git submodule in `external/WhoDisPokemon`, at a fixed commit.
+
+### Removed
+
+- `requirements.txt` and `requirements-dev.txt`. Install with `pip install -e .` (bot) or `pip install -e .[tools]` (scripts).
+- The `package.json` in the repo root, with its lock file and `node_modules` folder.
+- `pre-commit` as a development dependency.
+
 ## 1.0.1 - 2026-12-18
 
 Result of code review task 2 (linting). No change to what the code does.

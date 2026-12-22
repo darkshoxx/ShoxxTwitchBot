@@ -1,0 +1,12 @@
+State of the local WhoDisPokemon folder. Run by the user on 2026-12-18, pasted to the reviewer.
+
+Command 1: git -C C:\Code\GithubRepos\who_dis_pokemon log -1 --format=%H
+a3a2e878daa711bf75b83ba51c3aaf8ad83d177e
+
+Command 2: git -C C:\Code\GithubRepos\who_dis_pokemon status --short
+ M WhoDisPokemon/WTP_TEMP.wav
+ M WhoDisPokemon/audio.py
+ M WhoDisPokemon/main.py
+ M WhoDisPokemon/output/question.mp4
+ M WhoDisPokemon/wtp.png
+?? WhoDisPokemon/scratch.py

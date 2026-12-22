@@ -1,0 +1,3 @@
+[submodule "external/WhoDisPokemon"]
+	path = external/WhoDisPokemon
+	url = https://github.com/darkshoxx/WhoDisPokemon.git

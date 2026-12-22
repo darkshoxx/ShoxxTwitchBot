@@ -1,0 +1,3 @@
+1. Fix way of starting first game on list
+2. Fix way of checking and toggling on Camera
+3. Alignment of chat and next game in Bingo scene, see screenshot

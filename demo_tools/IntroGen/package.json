@@ -1,4 +1,7 @@
 {
+  "engines": {
+    "node": ">=24"
+  },
   "dependencies": {
     "puppeteer": "^25.16.0",
     "three": "^0.170.0"

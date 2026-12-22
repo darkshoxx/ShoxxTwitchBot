@@ -1,9 +1,12 @@
 {
   "name": "stream-transitions",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "scripts": {
     "capture": "node capture.js",
     "capture:keep": "node capture.js --keep-frames"
+  },
+  "engines": {
+    "node": ">=24"
   },
   "dependencies": {
     "puppeteer": "^22.15.0"

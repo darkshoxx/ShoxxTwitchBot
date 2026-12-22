@@ -100,20 +100,26 @@ The repo is the automation stack for the darkshoxx Twitch stream. It has three p
 - **Left to the user:** `git add --renormalize .`, the live check, commit, push, tag `1.0.1`.
 - **Left open:** flake8 still reports 17 findings: 16 passed to tasks 7 and 9, and one deliberate comment alignment.
 
+### Task 3: Find the correct dependencies
+
+- **Report:** `3.md`.
+- **2026-12-18, part 1:** done. 12 entries. Imports collected by script from all Python and JavaScript files and compared with the manifests and with the installed versions recorded in task 1. Nothing was installed or changed.
+- **2026-12-22, part 2:** done. All 12 entries accepted. `WhoDisPokemon` becomes a git submodule (the user's suggestion), because it reads and writes files in its own folder and so cannot be an ordinary dependency. Everything on the Python side goes into `pyproject.toml`. Records: `3_whodispokemon.txt`. LiveSplit is version 1.8.37.
+- **2026-12-22, part 3:** done. Python dependencies declared in `pyproject.toml` with exact versions (13 for the bot, 9 in the group `tools`), Python 3.10 or later, `tzdata` added. Both requirements files deleted. `obs-websocket-js` moved to `stream-overlay/package.json`; root `package.json`, its lock file and root `node_modules` deleted. Node 24 or later stated. Lock files no longer ignored. Verified by a dry-run install in both environments and a wheel build. Details are in `3.md` under "Part 3 record".
+  - Closing steps: no tests exist yet. README not touched. Version bumped in the third digit. Changelog entry added.
+  - Outside this repo, at the user's request: `SUGGESTED_CHANGES.md` written into `C:\Code\GithubRepos\who_dis_pokemon`. A full review of that repository is planned for later.
+- **Version before and after:** 1.0.1 before, 1.0.2 after.
+- **Left to the user:** add the submodule at `external/WhoDisPokemon`, reinstall it into the bot's environment from there, the live check (OBS connection and the Pokémon feature), commit with the three lock files, push, tag `1.0.2`.
+- **Left open:** all versions are provisional until tasks 4 and 5. The three packages declared for `WhoDisPokemon` move to its own project file once that repository is reviewed.
+
 ## Carried forward to later tasks
 
 Items found during an earlier task that belong to a later one. Each is removed from this list when its task picks it up.
 
-### For task 3 (dependencies)
+### For tasks 4 and 5 (tests)
 
-- `requirements.txt` lists 3 packages, all without versions. The code imports many more that are listed nowhere: `aiohttp`, `requests`, `pywin32`, `decancer-py`, `obs-websocket-py`, `opencv-python`, `WhoDisPokemon`, `discord.py`, `numpy`, `Pillow`, `httplib2`, the Google API client libraries, `pyslobs`. (From task 1)
-- `WhoDisPokemon` is installed from its own repository at a fixed commit, not from a package index. (From task 1)
-- No Python version is declared. The removed `setup.cfg` misspelt `python_requires`, and its intended value of 3.7 was too low: the code needs at least 3.9, and the bot runs on 3.10.14. `pyproject.toml` has no `requires-python` yet. (From task 1)
-- `.gitignore` ignores `package-lock.json`, so the exact Node versions are not in version control. (From task 1)
-- `obs-websocket-js` is declared in the root `package.json` but used by `stream-overlay/server.js`, whose own `package.json` does not list it. (From task 1)
-- The versions recorded in task 1 are the evidence to start from.
-- `requirements-dev.txt` still lists `pre-commit`, which is no longer used. flake8 is used by the review but is listed nowhere and is installed in neither bot environment. (From task 2)
-- `demo_tools/IntroGen/package.json` is a fourth Node manifest (puppeteer, three). (From task 2)
+- Every version declared in task 3 is provisional and is checked against the tests. The `testing` group in `pyproject.toml` has no versions yet; task 5 records the ones it installs. (From task 3)
+- flake8 and the test tools are installed in neither bot environment. (From tasks 2 and 3)
 
 ### For task 6 (structure)
 
@@ -128,6 +134,7 @@ Items found during an earlier task that belong to a later one. Each is removed f
 - `README.md` describes only the original chat bot and is out of date. (From the orientation scan)
 - The README must cover what task 1 changed: the `OVERLAY_KEY` setting and the tablet link, and that the Stream Deck routes are POST only. (From task 1, part 3)
 - The folder `stream-overlay/public/tranisitions` is misspelt. (From the orientation scan)
+- The README must give the install steps after task 3 (`pip install -e .`, the `tools` group, the submodule, `npm ci`), and the table of outside tools from `3.md`, entry 3.10. (From task 3)
 
 ### For task 8 (bugs)
 
@@ -152,3 +159,5 @@ Items found during an earlier task that belong to a later one. Each is removed f
 - A `LICENSE` file exists and the metadata says MIT.
 - Task 1 moved the project metadata into `pyproject.toml` and removed `setup.py` and `setup.cfg`. The choice of build and environment tool is still to be made here.
 - The bot's environment is a conda environment.
+- Python has no lock file: packages pulled in by the declared ones are not pinned. (From task 3)
+- `pillow`, `pydub` and `ffmpeg-python` are declared in this repo on behalf of `WhoDisPokemon`. They move to that repository once it declares its own dependencies. (From task 3)
