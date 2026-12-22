@@ -112,14 +112,37 @@ The repo is the automation stack for the darkshoxx Twitch stream. It has three p
 - **Left to the user:** add the submodule at `external/WhoDisPokemon`, reinstall it into the bot's environment from there, the live check (OBS connection and the Pokémon feature), commit with the three lock files, push, tag `1.0.2`.
 - **Left open:** all versions are provisional until tasks 4 and 5. The three packages declared for `WhoDisPokemon` move to its own project file once that repository is reviewed.
 
+### Task 4: Run the existing tests
+
+- **Report:** `4.md`.
+- **2026-12-22:** skipped. The repo has no tests and no test command. Nothing was changed, so there is no version bump and no changelog entry. Version stays 1.0.2.
+- **Passed on:** 16 functions in `main.py` are named `test_...` and would be picked up by pytest if a test file imported them by name (entry 4.2).
+
+### Task 5: Write tests up to the coverage target
+
+- **Report:** `5.md`.
+- **2026-12-22, part 1:** done. 498 tests written in `tests/` (314 for the bot, run in the environment `TwitchBot`; 184 for `demo_tools`, run in the environment `tools`). All pass. Line coverage of the Python code is 97%, against a guideline of 70%. Every test is classified on complexity, severity and speed. 10 bugs found and pinned by tests in `tests/bot/known_bugs/`; none fixed. No file of the bot or the tools was changed.
+  - Changed outside `tests/`: pytest and coverage settings added to `pyproject.toml`; one line added to `CLAUDE.md` at the user's request (use `conda activate` and plain `python`); pytest, pytest-mock and coverage installed in the environment `tools`.
+  - The JavaScript code has no tests. The 46 access checks from task 1 are still outside the repo.
+- **2026-12-22, part 2:** done. The user ruled: no business logic changes in task 5, so the change to `demo_tools/files_writer.py` is not made and becomes a known bug with a test (KB12). Two Tom Scott clips for one message is a bug (KB11). The access checks go into the repo as Node tests. `pytest-mock` is dropped. Work done at import time stays a note for later tasks. Abort by anyone, no ban for returning chatters and the spin cooldown are intended.
+- **2026-12-22, part 3:** done. Two known-bug tests added (12 in total). `stream-overlay/tests/` added with 44 tests of the server's access rules, run with `npm test`. Test tool versions written into `pyproject.toml`. Final count: 499 Python tests (314 and 185), 97% line coverage, 44 server tests, all passing. Details are in `5.md` under "Part 3 record".
+  - Closing steps: all tests run. README not touched. Version bumped in the second digit. Changelog entry added.
+- **Version before and after:** 1.0.2 before, 1.1.0 after. The user confirmed that 1.0.2 was committed and tagged before the task started.
+- **Left to the user:** optional live check, commit, push, tag `1.1.0`.
+- **Left open:** the rest of the JavaScript code has no tests. Twelve known bugs wait for task 8.
+
+### Open point on version tags (2026-12-22)
+
+The user reported that the version number in `pyproject.toml` and the tags do not line up for one commit: the reviewer had already bumped the number to 1.0.2 for task 3 before the commit for 1.0.1 was made and tagged. The exact state of the tags has not been seen by the reviewer. From now on a task's part 3 starts only after the user has confirmed that the previous version is committed and tagged (added to the procedure).
+
 ## Carried forward to later tasks
 
 Items found during an earlier task that belong to a later one. Each is removed from this list when its task picks it up.
 
-### For tasks 4 and 5 (tests)
+### For every later task that touches tests
 
-- Every version declared in task 3 is provisional and is checked against the tests. The `testing` group in `pyproject.toml` has no versions yet; task 5 records the ones it installs. (From task 3)
-- flake8 and the test tools are installed in neither bot environment. (From tasks 2 and 3)
+- Run all three test commands in the closing steps: `python -m pytest` in the environment `TwitchBot`, the same in `tools`, and `npm test` in `stream-overlay/`. (From task 5)
+- Standing rule for all test files: never import the `test_...` functions of `main.py` by name, or pytest runs them as tests. See `4.md`, entry 4.2. (From task 4)
 
 ### For task 6 (structure)
 
@@ -130,6 +153,7 @@ Items found during an earlier task that belong to a later one. Each is removed f
 
 ### For task 7 (naming and README)
 
+- 16 functions in `main.py` are named `test_...` although they are not tests. Whether to rename them is decided here. See `4.md`, entry 4.2. (From task 4)
 - The variable name `l` is used in 7 places (flake8 E741). The places are listed in `2.md`, entry 2.9. (From task 2)
 - `README.md` describes only the original chat bot and is out of date. (From the orientation scan)
 - The README must cover what task 1 changed: the `OVERLAY_KEY` setting and the tablet link, and that the Stream Deck routes are POST only. (From task 1, part 3)
@@ -138,15 +162,20 @@ Items found during an earlier task that belong to a later one. Each is removed f
 
 ### For task 8 (bugs)
 
+- The 12 known bugs KB01 to KB12, each with a test in `tests/bot/known_bugs/` or `tests/tools/known_bugs/`. See `5.md`, entry 5.4. When a bug is fixed, its test is turned around and moved to the normal tests. (From task 5)
+- Wanted behaviour stated by the user for KB11: at most one Tom Scott clip and at most one Pokémon video per message; a message asking for both gets one of each. (From task 5)
+- To discuss with the user before changing anything: banned terms match only exact whole words ("may be changed in the future"); `!enter` takes the user's next message as the game name ("not optimal"); `discord_scraper.py --csv --all` lists rows with unusable names. See `5.md`, entry 5.10. (From task 5)
 - `stream-overlay/server.js` line 278 (line 210 before task 1): `POST /set/:source/:value` calls `setOBSSceneVisible`, which is commented out, so the route fails. (From the orientation scan)
 
 ### For task 9 (best practice)
 
 - Lint findings left in task 2 because they need the code to run: 2 imports that look unused, 1 repeated import, 1 unused variable, 1 f-string with nothing to fill in, 4 imports not at the top of the file. The places are listed in `2.md`, entry 2.9. (From task 2)
 - `websocket_module_SLOBS.py` appears to be unused, and `main.py` and `websocket_module.py` contain blocks of commented-out code. (From the orientation scan)
+- Several modules do work when they are imported: the queue file is read and rewritten, `.env` is loaded, and `demo_tools/discord_scraper.py` fails to import without two environment values. See `5.md`, entry 5.7. (From task 5)
 
 ### For task 10 (history, branches, vulnerable versions)
 
+- Google's libraries warn that Python 3.10 is no longer supported by them and ask for 3.11 or later. Seen in the test run of the environment `tools`. (From task 5)
 - The history scan in task 1 found no secrets, so no history rewrite is needed for secrets.
 - The user plans to delete all other branches, which would remove the need for a rebase plan.
 - Known vulnerabilities in the recorded versions have not been looked at yet.

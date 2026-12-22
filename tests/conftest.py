@@ -1,0 +1,96 @@
+"""Set-up shared by every test.
+
+The project runs in two Python environments, so the tests are split in two folders:
+
+    tests/bot    the chat bot and its helpers     -> run in the `TwitchBot` environment
+    tests/tools  the offline tools in demo_tools  -> run in the `tools` environment
+
+This file holds what both halves need:
+
+1. `.env` is never loaded, so no real secret is in memory during a test.
+2. A guard fails any test that tries to write a file inside the repo.
+3. A guard fails any test that tries to reach the internet through urllib or requests.
+4. The test categories (see `pytest_collection_modifyitems` at the bottom).
+"""
+import builtins
+import io
+import sys
+from pathlib import Path
+
+import pytest
+
+TESTS = Path(__file__).resolve().parent
+REPO = TESTS.parent
+for _p in (REPO, REPO / "demo_tools", TESTS):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+# ── 1. Never load the real .env ───────────────────────────────────────────────
+# The project's modules call load_dotenv() when they are imported. This runs before any
+# of them is imported, so that call does nothing.
+import dotenv  # noqa: E402
+
+dotenv.load_dotenv = lambda *args, **kwargs: False
+
+_real_open = builtins.open
+# Folders inside the repo that the test tools themselves write to.
+_WRITE_ALLOWED = (".pytest_cache", "__pycache__", "htmlcov")
+
+
+@pytest.fixture(autouse=True)
+def no_outside_world(tmp_path, monkeypatch):
+    """Runs around every test: no writes into the repo, no internet."""
+
+    # ── 2. no writes into the repo ──
+    def guarded_open(file, mode="r", *args, **kwargs):
+        if isinstance(file, (str, Path)) and any(c in mode for c in "wax+"):
+            target = Path(file).resolve()
+            if REPO in target.parents and not any(part in _WRITE_ALLOWED for part in target.parts):
+                raise AssertionError(f"a test tried to write into the repo: {target}")
+        return _real_open(file, mode, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "open", guarded_open)
+    monkeypatch.setattr(io, "open", guarded_open)   # pathlib's write_text / open go through io.open
+
+    # ── 3. no internet ──
+    import urllib.request
+
+    def _no_urlopen(*args, **kwargs):
+        raise AssertionError("a test tried to open a real URL")
+
+    monkeypatch.setattr(urllib.request, "urlopen", _no_urlopen)
+
+    try:
+        import requests
+    except ImportError:
+        requests = None
+    if requests is not None:
+        def _no_requests(*args, **kwargs):
+            raise AssertionError("a test tried to make a real HTTP request")
+
+        monkeypatch.setattr(requests, "get", _no_requests)
+        monkeypatch.setattr(requests, "post", _no_requests)
+
+
+# ── 4. Test categories ────────────────────────────────────────────────────────
+# Complexity: tests (or whole files) marked `integration`; every other test becomes `unit`.
+# Severity:   tests marked `critical`; every other test becomes `less_critical`.
+# Speed:      measured, not judged. Tests listed in tests/slow_tests.txt are `slow`,
+#             every other test is `fast`.
+# Known bugs: every test under a `known_bugs` folder gets the `known_bug` marker.
+def pytest_collection_modifyitems(config, items):
+    slow_file = TESTS / "slow_tests.txt"
+    slow = set()
+    if slow_file.exists():
+        slow = {line.strip() for line in slow_file.read_text(encoding="utf-8").splitlines()
+                if line.strip() and not line.startswith("#")}
+    for item in items:
+        if not item.get_closest_marker("integration"):
+            item.add_marker(pytest.mark.unit)
+        if not item.get_closest_marker("critical"):
+            item.add_marker(pytest.mark.less_critical)
+        relative = Path(str(item.fspath)).resolve().relative_to(REPO).as_posix()
+        test_id = relative + "::" + item.nodeid.split("::", 1)[1]
+        item.add_marker(pytest.mark.slow if test_id in slow else pytest.mark.fast)
+        if "known_bugs" in Path(str(item.fspath)).parts:
+            item.add_marker(pytest.mark.known_bug)

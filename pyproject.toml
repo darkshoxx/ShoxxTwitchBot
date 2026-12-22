@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ShoxxTwitchBot"
-version = "1.0.2"
+version = "1.1.0"
 description = "Twitch Chat Bot with bespoke Modules for fun"
 readme = "README.md"
 authors = [{ name = "darkshoxx" }]
@@ -58,12 +58,39 @@ tools = [
 dev = [
     "flake8==6.0.0",
 ]
-# No versions yet: review task 5 installs these and records what it used.
 testing = [
-    "coverage",
-    "pytest",
-    "pytest-mock",
+    "coverage==7.16.2",
+    "pytest==9.2.0",
 ]
 
 [tool.setuptools.packages.find]
 where = ["."]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+markers = [
+    "unit: tests one function or one small piece on its own",
+    "integration: tests several pieces working together",
+    "critical: a failure here means a core feature of the stream is broken or unsafe",
+    "less_critical: everything that is not marked critical (set automatically)",
+    "fast: quick tests, run these first (set automatically)",
+    "slow: tests listed in tests/slow_tests.txt (set automatically)",
+    "known_bug: pins down behaviour that is known to be wrong; see tests/known_bugs",
+]
+
+[tool.coverage.run]
+source = ["."]
+omit = [
+    "tests/*",
+    "external/*",
+    "scratch.py",
+    "*/node_modules/*",
+]
+disable_warnings = ["couldnt-parse"]
+
+[tool.coverage.report]
+# Some libraries run generated code under a made-up file name (config.py, config-3.py).
+# Without this, the report stops with "No source for code".
+ignore_errors = true
+show_missing = true

@@ -3,6 +3,22 @@
 All notable changes to this project are listed here, newest first.
 The version number lives in `pyproject.toml`. The `package.json` files in `stream-overlay/` and `stream-overlay/public/tranisitions/` follow it.
 
+## 1.1.0 - 2026-12-22
+
+Result of code review task 5 (tests). No change to what the code does.
+
+### Added
+
+- Python tests in `tests/`: 314 for the bot (`tests/bot`, run in the environment `TwitchBot`) and 185 for the `demo_tools` scripts (`tests/tools`, run in the environment `tools`). Run them with `python -m pytest` in each environment. They cover 97% of the Python lines.
+- Tests for the access rules of the overlay server in `stream-overlay/tests/`. Run them with `npm test` in `stream-overlay/`.
+- Every Python test has a category for complexity (`unit`, `integration`), severity (`critical`, `less_critical`) and speed (`fast`, `slow`), so a subset can be run, for example `python -m pytest -m "fast and critical"`.
+- Twelve known bugs are pinned down by tests in `tests/bot/known_bugs/` and `tests/tools/known_bugs/`. They are not fixed yet. The tests describe the wrong behaviour and what it should be.
+- pytest and coverage settings in `pyproject.toml`.
+
+### Changed
+
+- The `testing` group in `pyproject.toml` names exact versions (`pytest` 9.2.0, `coverage` 7.16.2). `pytest-mock` was dropped; it is not used.
+
 ## 1.0.2 - 2026-12-22
 
 Result of code review task 3 (dependencies). No change to what the code does.
