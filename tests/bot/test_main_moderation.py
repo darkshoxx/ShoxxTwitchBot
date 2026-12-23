@@ -5,7 +5,7 @@ called as `main.test_...` here and never imported by name (pytest would run them
 """
 import pytest
 
-import main
+from shoxx_twitch_bot.bot import main
 from support import FakeBot, FakeMessage, run
 
 FANCY = "Ｈｅｌｌｏ ｗｏｒｌｄ ｆｒｉｅｎｄｓ"

@@ -156,7 +156,7 @@ const withKeyRefused = [
   ['POST', '/queue/next'],
   ['POST', '/refresh'],
   ['POST', '/replay/check'],
-  ['GET', '/assets/bingo-labels.txt'],
+  ['GET', '/masks/webcam-hex-400.svg'],
   ['GET', '/bingo/../layout'],
   ['GET', '/bingo/%2e%2e/layout'],
 ];

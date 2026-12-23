@@ -1,8 +1,11 @@
 demos_path = r"C:\Users\Daniel\Desktop\Weekend Demos\usual Demos"
-target_file = r"C:\Code\GithubRepos\ShoxxTwitchBot\stream-overlay\public\assets\files.txt"
 
 from pathlib import Path
 import re
+
+from shoxx_twitch_bot.paths import DATA_DIR
+
+target_file = str(DATA_DIR / "files.txt")
 
 
 def process_demo_files(demos_paths: str, target_file: str) -> None:

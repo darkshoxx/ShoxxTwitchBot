@@ -9,10 +9,10 @@ For each game it finds the forum post ("GAME TITLE - DEV NAME", fuzzy matched), 
 Everything goes into discord_data.json (see playtest_paths.py), keyed like the video file name
 ("<Game> - <Studio>"). upload_playtests.py reads it.
 
-    python discord_scraper.py "Shroud of Gloom" "Some Studio"     one game
-    python discord_scraper.py --csv                                every CSV row that has no data yet
-    python discord_scraper.py --csv --all                          ... and refresh the ones that have
-    python discord_scraper.py --list                               list the forum posts the bot can see
+    python -m shoxx_twitch_bot.tools.discord_scraper "Shroud of Gloom" "Some Studio"     one game
+    python -m shoxx_twitch_bot.tools.discord_scraper --csv                                every CSV row that has no data yet
+    python -m shoxx_twitch_bot.tools.discord_scraper --csv --all                          ... and refresh the ones that have
+    python -m shoxx_twitch_bot.tools.discord_scraper --list                               list the forum posts the bot can see
 
 Setup: pip install discord.py aiohttp python-dotenv     (bot token in .env as DISCORD_TOKEN)
 The bot needs: View Channel + Read Message History on the forum, and the "Message Content Intent"
@@ -35,13 +35,14 @@ import aiohttp
 import discord
 from dotenv import load_dotenv
 
-from playtest_editor import clean_name, load_csv, output_filename
-from playtest_paths import DATA_PATH, RAW_THUMBS_DIR, THUMBS_DIR, find_record, norm_key
+from shoxx_twitch_bot.paths import ENV_FILE
+from shoxx_twitch_bot.tools.playtest_editor import clean_name, load_csv, output_filename
+from shoxx_twitch_bot.tools.playtest_paths import DATA_PATH, RAW_THUMBS_DIR, THUMBS_DIR, find_record, norm_key
 
 # =========================================================================== #
 # CONFIGURATION
 # =========================================================================== #
-ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
+ENV_PATH = ENV_FILE
 TOKEN_VAR = "DISCORD_TOKEN"
 load_dotenv(ENV_PATH)
 GUILD_ID = int(os.getenv("GUILD_ID"))                # right-click the server icon -> Copy Server ID (needs Developer Mode)

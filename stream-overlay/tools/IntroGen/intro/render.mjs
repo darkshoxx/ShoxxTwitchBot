@@ -12,6 +12,8 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const OUT_DIR = path.join(HERE, 'out');
+// stream-overlay/public: the intro uses the overlay's own style sheets and masks.
+const OVERLAY_PUBLIC = path.resolve(ROOT, '..', '..', 'public');
 
 // ── args ────────────────────────────────────────────────────────────────
 const argv = process.argv.slice(2);
@@ -27,10 +29,10 @@ const OUT_FILE = path.resolve(opt('out', path.join(OUT_DIR, 'Intro.mp4')));
 // ── static file server ──────────────────────────────────────────────────
 const MOUNTS = [
   ['/vendor/three/', path.join(ROOT, 'node_modules', 'three')],
-  ['/css/', path.join(ROOT, 'public', 'css')],
-  ['/js/', path.join(ROOT, 'public', 'js')],
-  ['/assets/', path.join(ROOT, 'public', 'assets')],
-  ['/masks/', path.join(ROOT, 'public', 'masks')],
+  ['/css/', path.join(OVERLAY_PUBLIC, 'css')],
+  ['/js/', path.join(OVERLAY_PUBLIC, 'js')],
+  ['/assets/', path.join(OVERLAY_PUBLIC, 'assets')],
+  ['/masks/', path.join(OVERLAY_PUBLIC, 'masks')],
 ];
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
@@ -69,8 +71,8 @@ function preflight() {
   const problems = [];
   if (!fs.existsSync(path.join(ROOT, 'node_modules', 'three', 'build', 'three.module.js')))
     problems.push('three.js not found. Run: npm i three@0.170.0');
-  if (!fs.existsSync(path.join(ROOT, 'public', 'css', 'tokens.css')))
-    problems.push('public/css/tokens.css not found');
+  if (!fs.existsSync(path.join(OVERLAY_PUBLIC, 'css', 'tokens.css')))
+    problems.push('stream-overlay/public/css/tokens.css not found');
   return problems;
 }
 

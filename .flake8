@@ -14,5 +14,4 @@ exclude =
     __pycache__,
     node_modules,
     external,
-    output,
     scratch.py

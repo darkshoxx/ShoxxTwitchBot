@@ -10,7 +10,7 @@ import aiohttp
 import discord
 import pytest
 
-import discord_scraper as ds
+from shoxx_twitch_bot.tools import discord_scraper as ds
 from support import FakeResponse, run
 
 ME = 222            # the made-up USER_ID from tests/tools/conftest.py

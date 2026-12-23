@@ -1,4 +1,4 @@
-"""Set-up for the bot tests (run in the `TwitchBot` environment).
+"""Set-up for the bot tests.
 
 The bot's modules do things the moment they are imported: `demo_queue` reads and rewrites
 `current_queue.json`. So:
@@ -10,7 +10,6 @@ The bot's modules do things the moment they are imported: `demo_queue` reads and
 """
 import asyncio
 import builtins
-import importlib.util
 import io
 import types
 
@@ -18,27 +17,23 @@ import pytest
 
 from support import FakeHttp, FakeObs, FakeSocketModule
 
-# In the `tools` environment the bot's packages are missing: skip this folder there.
-HAVE_BOT_PACKAGES = all(importlib.util.find_spec(name) is not None
-                        for name in ("twitchAPI", "WhoDisPokemon", "obswebsocket", "cv2"))
-collect_ignore_glob = [] if HAVE_BOT_PACKAGES else ["*.py", "known_bugs/*.py"]
+_real_open = builtins.open
 
-if HAVE_BOT_PACKAGES:
-    _real_open = builtins.open
 
-    def _import_time_open(file, mode="r", *args, **kwargs):
-        if any(c in mode for c in "wax+"):
-            return io.BytesIO() if "b" in mode else io.StringIO()
-        return _real_open(file, mode, *args, **kwargs)
+def _import_time_open(file, mode="r", *args, **kwargs):
+    if any(c in mode for c in "wax+"):
+        return io.BytesIO() if "b" in mode else io.StringIO()
+    return _real_open(file, mode, *args, **kwargs)
 
-    builtins.open = _import_time_open
-    try:
-        import demo_queue
-        import pokemon
-        import websocket_module
-        import main
-    finally:
-        builtins.open = _real_open
+
+builtins.open = _import_time_open
+try:
+    from shoxx_twitch_bot.bot import demo_queue
+    from shoxx_twitch_bot.bot import pokemon
+    from shoxx_twitch_bot.bot import websocket_module
+    from shoxx_twitch_bot.bot import main
+finally:
+    builtins.open = _real_open
 
 
 @pytest.fixture(autouse=True)

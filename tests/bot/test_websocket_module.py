@@ -5,7 +5,7 @@ import threading
 
 import pytest
 
-import websocket_module as wm
+from shoxx_twitch_bot.bot import websocket_module as wm
 from support import run
 
 

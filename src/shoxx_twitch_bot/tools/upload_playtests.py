@@ -15,10 +15,10 @@ Setup (once):
     Put the OAuth client ID and secret (type "Desktop app") in a .env file, see ENV_PATH below.
 
 Usage:
-    python upload_playtests.py --dry-run            # show titles/descriptions/thumbnails, upload nothing
-    python upload_playtests.py --export-metadata    # write "<video>.txt" files for manual upload
-    python upload_playtests.py --limit 1            # upload only one video (good first test)
-    python upload_playtests.py                      # upload everything pending
+    python -m shoxx_twitch_bot.tools.upload_playtests --dry-run            # show titles/descriptions/thumbnails, upload nothing
+    python -m shoxx_twitch_bot.tools.upload_playtests --export-metadata    # write "<video>.txt" files for manual upload
+    python -m shoxx_twitch_bot.tools.upload_playtests --limit 1            # upload only one video (good first test)
+    python -m shoxx_twitch_bot.tools.upload_playtests                      # upload everything pending
 
 IMPORTANT: until your Google Cloud project has passed YouTube's API audit, every video
 uploaded through the API is locked to private and cannot be made public afterwards.
@@ -40,9 +40,10 @@ from pathlib import Path
 
 import httplib2
 
-from playtest_editor import (CSV_PATH, FFMPEG, OUT_DIR, is_true, load_csv,
-                             output_filename, save_csv)
-from playtest_paths import DATA_PATH, THUMBS_DIR, find_record
+from shoxx_twitch_bot.paths import ENV_FILE, REPO_ROOT
+from shoxx_twitch_bot.tools.playtest_editor import (CSV_PATH, FFMPEG, OUT_DIR, is_true, load_csv,
+                                                    output_filename, save_csv)
+from shoxx_twitch_bot.tools.playtest_paths import DATA_PATH, THUMBS_DIR, find_record
 
 try:
     from dotenv import load_dotenv
@@ -62,11 +63,10 @@ except ImportError as e:
 # =========================================================================== #
 
 # --- Authentication --------------------------------------------------------- #
-SCRIPT_DIR = Path(__file__).resolve().parent
-ENV_PATH = SCRIPT_DIR.parent / ".env"   # .env file containing the two variables below
+ENV_PATH = ENV_FILE                     # .env file containing the two variables below
 CLIENT_ID_VAR = "GOOGLE_TOKEN"          # name of the variable holding the OAuth client ID
 CLIENT_SECRET_VAR = "GOOGLE_SECRET"     # name of the variable holding the OAuth client secret
-TOKEN_PATH = SCRIPT_DIR / "token.json"  # created on first login (contains a refresh token: keep it
+TOKEN_PATH = REPO_ROOT / "token.json"   # created on first login (contains a refresh token: keep it
                                         # private / out of git); delete it to log in again
 
 # --- Video settings ----------------------------------------------------------- #
@@ -479,7 +479,7 @@ def main() -> int:
                     print("      discord data: found" + (f" ({record_note})" if record_note else ""))
                 else:
                     print(f"      WARN no Discord data for '{video_path.stem}' ({record_note}). "
-                          f"Run: python discord_scraper.py --csv")
+                          f"Run: python -m shoxx_twitch_bot.tools.discord_scraper --csv")
                 try:
                     response = upload_video(youtube, video_path, meta, privacy)
                 except HttpError as e:

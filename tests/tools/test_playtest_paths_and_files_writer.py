@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-import playtest_paths as pp
+from shoxx_twitch_bot.tools import playtest_paths as pp
 
 
 # ── playtest_paths ────────────────────────────────────────────────────────────
@@ -67,9 +67,9 @@ def files_writer(monkeypatch):
     """files_writer.py runs on the real demo folder the moment it is imported. For the import
     only, every folder is made to look missing, so it stops before reading or writing anything."""
     with monkeypatch.context() as during_import:
-        if "files_writer" not in sys.modules:
+        if "shoxx_twitch_bot.tools.files_writer" not in sys.modules:
             during_import.setattr(Path, "exists", lambda self: False)
-        return importlib.import_module("files_writer")
+        return importlib.import_module("shoxx_twitch_bot.tools.files_writer")
 
 
 def test_demo_files_become_labels(files_writer, tmp_path):

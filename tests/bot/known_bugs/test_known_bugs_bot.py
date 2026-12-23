@@ -9,8 +9,8 @@ These tests are part of the normal run. Leave them out with:  -m "not known_bug"
 """
 import pytest
 
-import demo_queue as dq
-import main
+from shoxx_twitch_bot.bot import demo_queue as dq
+from shoxx_twitch_bot.bot import main
 from support import FakeBot, FakeMessage, run
 
 

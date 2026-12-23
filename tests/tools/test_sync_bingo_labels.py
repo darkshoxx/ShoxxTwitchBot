@@ -6,7 +6,7 @@ import urllib.request
 
 import pytest
 
-import sync_bingo_labels as sync
+from shoxx_twitch_bot.tools import sync_bingo_labels as sync
 
 
 def page(*items, list_id="word-list"):

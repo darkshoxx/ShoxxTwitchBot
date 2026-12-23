@@ -7,7 +7,7 @@ import os
 import pytest
 from PIL import Image
 
-import make_thumbnails as mt
+from shoxx_twitch_bot.tools import make_thumbnails as mt
 
 
 def steam_image(path, size=(460, 215), colour=(200, 30, 30)):

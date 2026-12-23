@@ -7,10 +7,10 @@ squares: downloads it, extracts the labels and overwrites bingo-labels.txt.
 Python standard library only.
 
 Usage:
-  python sync_bingo_labels.py                  fetch, write, tell the running server to reload
-  python sync_bingo_labels.py --dry-run        show what would change, write nothing
-  python sync_bingo_labels.py --file list.html parse a saved copy of the page instead of fetching
-  python sync_bingo_labels.py --no-reload      don't ping the overlay server afterwards
+  python -m shoxx_twitch_bot.tools.sync_bingo_labels                  fetch, write, tell the running server to reload
+  python -m shoxx_twitch_bot.tools.sync_bingo_labels --dry-run        show what would change, write nothing
+  python -m shoxx_twitch_bot.tools.sync_bingo_labels --file list.html parse a saved copy of the page instead of fetching
+  python -m shoxx_twitch_bot.tools.sync_bingo_labels --no-reload      don't ping the overlay server afterwards
 """
 
 import argparse
@@ -22,8 +22,10 @@ import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 
+from shoxx_twitch_bot.paths import DATA_DIR
+
 DEFAULT_URL = "https://bingobaker.com/words/10908228"
-DEFAULT_OUT = Path(r"C:\Code\GithubRepos\ShoxxTwitchBot\stream-overlay\public\assets\bingo-labels.txt")
+DEFAULT_OUT = DATA_DIR / "bingo-labels.txt"
 RELOAD_URL = "http://localhost:3000/bingo/reload"
 MIN_LABELS = 24  # a 5x5 card needs 24 squares + the FREE centre
 USER_AGENT = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "

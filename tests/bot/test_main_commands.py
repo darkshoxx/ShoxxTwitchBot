@@ -4,8 +4,8 @@ import time
 
 import pytest
 
-import main
-import websocket_module
+from shoxx_twitch_bot.bot import main
+from shoxx_twitch_bot.bot import websocket_module
 from support import FakeBot, FakeCommand, FakeMessage, run
 
 

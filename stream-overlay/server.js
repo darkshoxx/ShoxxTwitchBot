@@ -20,7 +20,7 @@ const express = require('express');
 const http    = require('http');
 const { WebSocketServer } = require('ws');
 const path    = require('path');
-const LABELS_FILE_PATH = path.join(__dirname, 'public/assets/', 'files.txt');
+const LABELS_FILE_PATH = path.join(__dirname, '..', 'data', 'files.txt');
 
 // obs-websocket-js v5 (npm install obs-websocket-js)
 let OBSWebSocket;
@@ -100,7 +100,7 @@ const fs = require('fs');
 const layout = { notescam: false, livesplit: false, queue_open: false };
 
 // ── Bingo state ───────────────────────────────────────────
-const LABELS_FILE = path.join(__dirname, 'public', 'assets', 'bingo-labels.txt');
+const LABELS_FILE = path.join(__dirname, '..', 'data', 'bingo-labels.txt');
 
 function loadLabels() {
   try {
@@ -282,7 +282,7 @@ app.post('/set/:source/:value', async (req, res) => {
 app.get('/layout', (_req, res) => res.json(layout));
 
 const fs_q = require('fs');
-const QUEUE_FILE_PATH = path.join(__dirname, '..', 'current_queue.json');
+const QUEUE_FILE_PATH = path.join(__dirname, '..', 'data', 'current_queue.json');
 
 // ── Queue Endpoints (Delegated Controller Model) ───────────
 

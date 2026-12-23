@@ -15,10 +15,11 @@ from typing import Optional
 import urllib.parse
 import webbrowser
 
-HERE        = os.path.abspath(os.path.dirname(__file__))
-QUEUE_FILE  = os.path.join(HERE, "current_queue.json")
-DONE_FILE   = os.path.join(HERE, "done.txt")
-LABELS_FILE = os.path.join(HERE, "stream-overlay", "public", "assets", "files.txt")
+from shoxx_twitch_bot.paths import DATA_DIR
+
+QUEUE_FILE  = os.path.join(DATA_DIR, "current_queue.json")
+DONE_FILE   = os.path.join(DATA_DIR, "done.txt")
+LABELS_FILE = os.path.join(DATA_DIR, "files.txt")
 
 # Folder with the day's demo shortcuts (files_writer.py builds files.txt from this folder).
 DEMOS_PATH = Path(r"C:\Users\Daniel\Desktop\Weekend Demos\usual Demos")

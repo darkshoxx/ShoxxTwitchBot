@@ -1,14 +1,13 @@
 # Must stay the FIRST import: makes every child process (ffmpeg/ffprobe via pydub etc.) windowless,
 # so the Pokemon generator can't pop up a console and steal focus from the game.
-import no_console  # noqa: F401
+from shoxx_twitch_bot.bot import no_console  # noqa: F401
 import asyncio
 import os
-from pathlib import Path
 import requests
 from WhoDisPokemon.main import prepare_answer, prepare_question
+from shoxx_twitch_bot.paths import VIDEOS_DIR
 
-HERE = Path(os.path.dirname(__file__))
-OUTPUT_FOLDER = HERE / "stream-overlay" / "public" / "assets" / "videos" / "Pokemon"
+OUTPUT_FOLDER = VIDEOS_DIR / "Pokemon"
 OUTPUT_QUESTION = os.path.join(OUTPUT_FOLDER, "question.mp4")
 OUTPUT_ANSWER = os.path.join(OUTPUT_FOLDER, "answer.mp4")
 

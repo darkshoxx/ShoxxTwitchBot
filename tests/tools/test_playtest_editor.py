@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-import playtest_editor as pe
+from shoxx_twitch_bot.tools import playtest_editor as pe
 
 PROBE_OK = {
     "streams": [{"codec_type": "video", "width": 1920, "height": 1080, "r_frame_rate": "60/1"},

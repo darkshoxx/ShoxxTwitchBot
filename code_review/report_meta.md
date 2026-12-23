@@ -12,7 +12,7 @@ This file grows with every task of the review. The procedure is in `procedure_ge
 - **Baseline:** tag `review-baseline`, created and pushed by the user on 2026-12-18 (report entry 1.11).
 - **Version at the start:** none. Agreed starting version: 1.0.0, kept in `pyproject.toml` only (report entry 1.10). No tags exist on the remote.
 - **Stage for the coverage guideline:** proven and hardened, so 70% of lines in task 5.
-- **Environments:** the bot runs in the conda environment `TwitchBot` (Python 3.10.14). The `demo_tools` scripts run in the conda environment `tools` (Python 3.10.14). OBS is version 32.2.1, 64 bit.
+- **Environments:** the bot runs in the conda environment `TwitchBot` (Python 3.10.14). Until task 6 the `demo_tools` scripts ran in the conda environment `tools` (Python 3.10.14); since task 6 everything runs in `TwitchBot`. OBS is version 32.2.1, 64 bit.
 - **Branches:** the user plans to delete all other branches and merge only the target branch into the main branch.
 
 ## Orientation scan
@@ -131,6 +131,19 @@ The repo is the automation stack for the darkshoxx Twitch stream. It has three p
 - **Left to the user:** optional live check, commit, push, tag `1.1.0`.
 - **Left open:** the rest of the JavaScript code has no tests. Twelve known bugs wait for task 8.
 
+### Task 6: Repo structure
+
+- **Report:** `6.md`.
+- **2026-12-23, part 1:** done. 10 entries. A target structure and a rule for what goes where are proposed, in three sizes; the recommended one moves the bot's Python files into `bot/` and all data into `data/`. Nothing was moved or changed. The four items carried forward for this task are picked up in entries 6.3 and 6.4. New since task 2: the `tokens.css` in `demo_tools/IntroGen` is no longer the same as the overlay server's.
+  - Not possible for the reviewer: finding out which files are tracked. The user is asked for the file list (entry 6.6).
+- **2026-12-23, part 2:** done. The user chose the largest of the three sizes: a full Python package under `src/`, against the reviewer's recommendation, because the repo is a test candidate for restructuring. Also decided: one conda environment (`TwitchBot`) for everything, IntroGen shares the overlay server's `tokens.css`, the `.webm` files are no longer tracked, all proposed leftovers are deleted. The user supplied the list of tracked files (`6_tracked_files.txt`). Two statements of part 1 were corrected; see `6.md`, "Part 2 record".
+- **2026-12-23, part 3:** done, after the user's go-ahead. The Python code is the package `src/shoxx_twitch_bot` (`bot`, `tools`, `paths.py`); OBS loads the new `obs_script.py`; data is in `data/`; the two Node render tools are in `stream-overlay/tools/`. Details and deviations are in `6.md` under "Part 3 record".
+  - Closing steps: all tests run and passing (500 Python tests in one run, 97% line coverage, 44 server tests). README not touched. Version bumped in the third digit. Changelog entry added.
+  - Environment `TwitchBot` changed: the project and 21 packages installed, `requests` raised to 2.34.2.
+- **Version before and after:** 1.1.0 before, 1.1.1 after. The user confirmed that 1.1.0 was committed and tagged.
+- **Left to the user:** move `demo_tools/token.json` to the repo root, the start-up checks of the bot and of `files_writer`, the two settings in OBS (script path, transition file), the live check, commit, push, tag `1.1.1`. The checklist is at the end of `6.md`.
+- **Left open:** the bot has not been started since the move. No video was rendered with the two Node tools.
+
 ### Open point on version tags (2026-12-22)
 
 The user reported that the version number in `pyproject.toml` and the tags do not line up for one commit: the reviewer had already bumped the number to 1.0.2 for task 3 before the commit for 1.0.1 was made and tagged. The exact state of the tags has not been seen by the reviewer. From now on a task's part 3 starts only after the user has confirmed that the previous version is committed and tagged (added to the procedure).
@@ -139,17 +152,17 @@ The user reported that the version number in `pyproject.toml` and the tags do no
 
 Items found during an earlier task that belong to a later one. Each is removed from this list when its task picks it up.
 
+Task 6 moved the files. Paths in items from tasks 1 to 5 are the old ones: the bot's files are now in `src/shoxx_twitch_bot/bot/`, the files from `demo_tools/` and `sync_bingo_labels.py` in `src/shoxx_twitch_bot/tools/`. Line numbers inside the files moved by a few lines at most.
+
 ### For every later task that touches tests
 
-- Run all three test commands in the closing steps: `python -m pytest` in the environment `TwitchBot`, the same in `tools`, and `npm test` in `stream-overlay/`. (From task 5)
+- Run both test commands in the closing steps: `python -m pytest` in the environment `TwitchBot`, and `npm test` in `stream-overlay/`. The second environment `tools` is no longer used. (From task 5, changed in task 6)
+- The version number is in five files: `pyproject.toml`, `stream-overlay/package.json` and its lock file, `stream-overlay/tools/tranisitions/package.json` and its lock file. (Paths as of task 6)
 - Standing rule for all test files: never import the `test_...` functions of `main.py` by name, or pytest runs them as tests. See `4.md`, entry 4.2. (From task 4)
 
 ### For task 6 (structure)
 
-- Runtime data sits inside `stream-overlay/public/`, where the overlay server serves it as static files. (From task 1, entry 1.8)
-- `current_queue.json` exists twice: in the repo root, which the code uses, and under `stream-overlay/public/assets/`. (From the orientation scan)
-- `done.txt` also exists twice: the root copy is the one the bot writes, the copy under `stream-overlay/public/assets/` is old. (From task 2)
-- `demo_tools/IntroGen/public/css/tokens.css` is a copy of the overlay server's `tokens.css`. (From task 2)
+All four items were picked up in `6.md`, entries 6.3 and 6.4.
 
 ### For task 7 (naming and README)
 
@@ -157,7 +170,9 @@ Items found during an earlier task that belong to a later one. Each is removed f
 - The variable name `l` is used in 7 places (flake8 E741). The places are listed in `2.md`, entry 2.9. (From task 2)
 - `README.md` describes only the original chat bot and is out of date. (From the orientation scan)
 - The README must cover what task 1 changed: the `OVERLAY_KEY` setting and the tablet link, and that the Stream Deck routes are POST only. (From task 1, part 3)
-- The folder `stream-overlay/public/tranisitions` is misspelt. (From the orientation scan)
+- The folder `stream-overlay/tools/tranisitions` is misspelt. (From the orientation scan; path as of task 6)
+- The README must describe the structure and the start commands of task 6: the package in `src/`, `obs_script.py` for OBS, `python -m shoxx_twitch_bot...`, the folder `data/`, one environment. See `6.md`, "Part 3 record". (From task 6)
+- Some texts inside the code still use the old file names, for example the docstring of `playtest_editor.py` ("keep both scripts in the same folder") and the header of `no_console.py`. (From task 6)
 - The README must give the install steps after task 3 (`pip install -e .`, the `tools` group, the submodule, `npm ci`), and the table of outside tools from `3.md`, entry 3.10. (From task 3)
 
 ### For task 8 (bugs)
@@ -171,6 +186,7 @@ Items found during an earlier task that belong to a later one. Each is removed f
 
 - Lint findings left in task 2 because they need the code to run: 2 imports that look unused, 1 repeated import, 1 unused variable, 1 f-string with nothing to fill in, 4 imports not at the top of the file. The places are listed in `2.md`, entry 2.9. (From task 2)
 - `websocket_module_SLOBS.py` appears to be unused, and `main.py` and `websocket_module.py` contain blocks of commented-out code. (From the orientation scan)
+- Fixed paths that tie the code to one machine: `main.py` line 120 (into the repo `Alt-Tab-Randomizer`), the demo folder on the Desktop in `demo_queue.py` and `demo_tools/files_writer.py`, and five paths on drive D: in `demo_tools/playtest_editor.py` and `playtest_paths.py`. See `6.md`, entry 6.8. (From task 6)
 - Several modules do work when they are imported: the queue file is read and rewritten, `.env` is loaded, and `demo_tools/discord_scraper.py` fails to import without two environment values. See `5.md`, entry 5.7. (From task 5)
 
 ### For task 10 (history, branches, vulnerable versions)
@@ -188,5 +204,6 @@ Items found during an earlier task that belong to a later one. Each is removed f
 - A `LICENSE` file exists and the metadata says MIT.
 - Task 1 moved the project metadata into `pyproject.toml` and removed `setup.py` and `setup.cfg`. The choice of build and environment tool is still to be made here.
 - The bot's environment is a conda environment.
+- `pyproject.toml` asks setuptools to find packages, but the repo has none, so installing the project brings only the dependencies. See `6.md`, entry 6.2. (From task 6)
 - Python has no lock file: packages pulled in by the declared ones are not pinned. (From task 3)
 - `pillow`, `pydub` and `ffmpeg-python` are declared in this repo on behalf of `WhoDisPokemon`. They move to that repository once it declares its own dependencies. (From task 3)

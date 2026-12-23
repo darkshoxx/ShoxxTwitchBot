@@ -10,7 +10,7 @@ These tests are part of the normal run. Leave them out with:  -m "not known_bug"
 import ast
 from pathlib import Path
 
-FILES_WRITER = Path(__file__).resolve().parents[3] / "demo_tools" / "files_writer.py"
+FILES_WRITER = Path(__file__).resolve().parents[3] / "src" / "shoxx_twitch_bot" / "tools" / "files_writer.py"
 
 
 def test_kb12_files_writer_runs_when_it_is_imported():

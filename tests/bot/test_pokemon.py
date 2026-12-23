@@ -4,7 +4,7 @@ PokéAPI is an outside service and WhoDisPokemon is our own library: both are re
 """
 import requests
 
-import pokemon
+from shoxx_twitch_bot.bot import pokemon
 from support import run
 
 

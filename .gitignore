@@ -4,18 +4,20 @@
 /code_review/procedure_general.md
 scratch.py
 user_token.json
-output/
-pokelog.txt
 .pyslobs
 stream-overlay/public/assets/videos/
+# Google login of upload_playtests. The second line is its place before version 1.1.1.
+/token.json
 demo_tools/token.json
-# Runtime data written while the bot runs
-/done.txt
-/current_queue.json
-stream-overlay/public/assets/current_queue.json
-stream-overlay/public/assets/done.txt
-stream-overlay/public/assets/files.txt
+# Data written while the programs run. banned_terms.txt, bingo-labels.txt and
+# data/example/ are tracked.
+data/done.txt
+data/current_queue.json
+data/files.txt
+data/pokelog.txt
 *.bak
+# Rendered by stream-overlay/tools/tranisitions/capture.js
+stream-overlay/tools/tranisitions/*.webm
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]

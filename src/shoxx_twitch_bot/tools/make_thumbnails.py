@@ -8,9 +8,9 @@ image fades into it so there is no hard edge.
 Every image in RAW_THUMBS_DIR becomes "<same name>.jpg" in THUMBS_DIR. Images whose output already
 exists (and is newer) are skipped unless you pass --force.
 
-    python make_thumbnails.py            # everything new
-    python make_thumbnails.py --force    # redo everything (after changing the look below)
-    python make_thumbnails.py --only "Slag Run"    # only files whose name contains this
+    python -m shoxx_twitch_bot.tools.make_thumbnails            # everything new
+    python -m shoxx_twitch_bot.tools.make_thumbnails --force    # redo everything (after changing the look below)
+    python -m shoxx_twitch_bot.tools.make_thumbnails --only "Slag Run"    # only files whose name contains this
 
     pip install pillow numpy
 """
@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from playtest_paths import RAW_THUMBS_DIR, THUMBS_DIR
+from shoxx_twitch_bot.tools.playtest_paths import RAW_THUMBS_DIR, THUMBS_DIR
 
 # =========================================================================== #
 # LOOK: tweak freely, then re-run with --force

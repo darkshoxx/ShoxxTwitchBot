@@ -4,10 +4,10 @@ import random
 import urllib.parse
 import aiohttp
 from dotenv import load_dotenv
-from pokemon import generate_question_video, generate_answer_video
+from shoxx_twitch_bot.bot.pokemon import generate_question_video, generate_answer_video
+from shoxx_twitch_bot.paths import ENV_FILE, VIDEOS_DIR
 
-HERE = os.path.abspath(os.path.dirname(__file__))
-ENV = os.path.join(HERE, ".env")
+ENV = str(ENV_FILE)
 load_dotenv(ENV)
 
 OVERLAY_URL = "http://localhost:3000/event"
@@ -239,7 +239,7 @@ async def toggle_webcam_active():
     except Exception as exc:
         print(f"[WS ERROR LOG] toggle_webcam_active failed: {exc}")
 
-_ASSET_ROOT = os.path.join(HERE, "stream-overlay", "public", "assets", "videos")
+_ASSET_ROOT = str(VIDEOS_DIR)
 
 
 def _list_folder(rel):

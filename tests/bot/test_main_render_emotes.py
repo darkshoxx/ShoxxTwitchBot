@@ -5,7 +5,7 @@ emote image must be escaped.
 """
 import pytest
 
-import main
+from shoxx_twitch_bot.bot import main
 
 CDN = "https://static-cdn.jtvnw.net/emoticons/v2/"
 

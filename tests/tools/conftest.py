@@ -1,30 +1,24 @@
-"""Set-up for the tests of the offline tools in demo_tools (run in the `tools` environment).
+"""Set-up for the tests of the offline tools in src/shoxx_twitch_bot/tools.
 
 The tools work on fixed folders on drive D: and talk to Discord, Steam, YouTube and ffmpeg.
 For every test, all folders point into a temporary folder, and the outside services are
 replaced by fakes inside the test files.
 """
-import importlib.util
 import os
 import types
 
 import pytest
 
-# In the `TwitchBot` environment the tools' packages are missing: skip this folder there.
-HAVE_TOOLS_PACKAGES = all(importlib.util.find_spec(name) is not None for name in ("discord", "googleapiclient"))
-collect_ignore_glob = [] if HAVE_TOOLS_PACKAGES else ["*.py", "known_bugs/*.py"]
+# discord_scraper.py reads these two numbers from the environment when it is imported.
+# They are made-up values; the real ones live in .env, which the tests never load.
+os.environ["GUILD_ID"] = "111"
+os.environ["USER_ID"] = "222"
 
-if HAVE_TOOLS_PACKAGES:
-    # discord_scraper.py reads these two numbers from the environment when it is imported.
-    # They are made-up values; the real ones live in .env, which the tests never load.
-    os.environ["GUILD_ID"] = "111"
-    os.environ["USER_ID"] = "222"
-
-    import discord_scraper
-    import make_thumbnails
-    import playtest_editor
-    import playtest_paths
-    import upload_playtests
+from shoxx_twitch_bot.tools import discord_scraper  # noqa: E402
+from shoxx_twitch_bot.tools import make_thumbnails  # noqa: E402
+from shoxx_twitch_bot.tools import playtest_editor  # noqa: E402
+from shoxx_twitch_bot.tools import playtest_paths  # noqa: E402
+from shoxx_twitch_bot.tools import upload_playtests  # noqa: E402
 
 CSV_HEADER = "Index,Game Name,Studio,Date,Video Index,Timestamp IN,Timestamp OUT,Processed,Uploaded"
 

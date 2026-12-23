@@ -14,12 +14,12 @@ from twitchAPI.chat import Chat, ChatCommand, ChatMessage, EventData
 from twitchAPI.oauth import UserAuthenticationStorageHelper, UserAuthenticator
 from twitchAPI.twitch import Twitch
 from twitchAPI.type import AuthScope, ChatEvent
-from websocket_module import (FILTER_PARAMS, set_filter_param, start_video_queue,
-                              push_overlay_event, queue_pokemon)
+from shoxx_twitch_bot.bot.websocket_module import (FILTER_PARAMS, set_filter_param, start_video_queue,
+                                                   push_overlay_event, queue_pokemon)
 from unidecode import unidecode
-from cancer_filter import cancer_ratio, is_cancer_message
+from shoxx_twitch_bot.bot.cancer_filter import cancer_ratio, is_cancer_message
 import aiohttp
-from demo_queue import (
+from shoxx_twitch_bot.bot.demo_queue import (
     cmd_reload_labels,
     load_queue,
     cmd_enter, cmd_leave, cmd_current, cmd_peek, cmd_next,
@@ -29,8 +29,8 @@ from demo_queue import (
 )
 
 
-HERE = os.path.abspath(os.path.dirname(__file__))
-from pokemon import get_pokemon_type_list, poketypes
+from shoxx_twitch_bot.paths import DATA_DIR, ENV_FILE, OVERLAY_DIR, REPO_ROOT
+from shoxx_twitch_bot.bot.pokemon import get_pokemon_type_list, poketypes
 
 try:
     import obspython as obs
@@ -52,18 +52,18 @@ if obs:
 STREAMING_SOFTWARE = "OBS"
 
 if STREAMING_SOFTWARE == "OBS":
-    from websocket_module import (loom_song_dict, myst_song_dict,
-                                  oot_song_dict, poke_vid_dict,
-                                  shiv_song_dict, play_me, scene_dict,
-                                  toggle_webcam_active)
+    from shoxx_twitch_bot.bot.websocket_module import (loom_song_dict, myst_song_dict,
+                                                       oot_song_dict, poke_vid_dict,
+                                                       shiv_song_dict, play_me, scene_dict,
+                                                       toggle_webcam_active)
 # elif STREAMING_SOFTWARE == "SLOBS":
 #     from websocket_module_SLOBS import (loom_song_dict, myst_song_dict,
 #                                         oot_song_dict, play_me, poke_vid_dict,
 #                                         scene_dict, shiv_song_dict,
 #                                         toggle_webcam_active)
 
-BANFILE = os.path.join(HERE, "banned_terms.txt")
-ENV = os.path.join(HERE, ".env")
+BANFILE = os.path.join(DATA_DIR, "banned_terms.txt")
+ENV = str(ENV_FILE)
 load_dotenv(ENV)
 
 SE_DASH = "https://streamelements.com/dashboard"
@@ -118,8 +118,8 @@ _twitch = None
 ABORT = False
 auto_spin = False
 INTERFACE = r"C:\Code\GithubRepos\Alt-Tab-Randomizer\interface.txt"
-POKE_LOG = os.path.join(HERE, "pokelog.txt")
-TOKEN_FILE = os.path.join(HERE, "user_token.json")
+POKE_LOG = os.path.join(DATA_DIR, "pokelog.txt")
+TOKEN_FILE = os.path.join(REPO_ROOT, "user_token.json")
 BAD_TERMS_START = ["viewersonth", "aiviewersst", "aiviewerstw", "wantpopular", "wannamorevi", "topviewerss", "bestviewers", "cheapviewer", "cheapfollow", "bestfollowe", "viewersstre", "estviewersm"]
 BAD_TERMS_END = ["realviewers", "heapviewers", "apfollowers", "stfollowers", "op58.online", "eamboo.live", "vethespace)", "reamboo.org", "xadsxonline", "reamboo.com", "wichmax.com", "romotion.ru"]
 BAD_CANDIDATE = "ᐯ𝐼𝐄ᗯ𝑬ᖇＳ 𝕆ᑎ 𝖳ᕼ𝓔 𝕊Ｔᖇᴇᗩᗰ 𝐒𝑇ᖇ𝐄ᗩᗰ_ᑭᖇᴏᗰ𝑂Ｔ𝐼ᴏᑎ 𝑑ᴏ𝚝 𝓻𝑢"
@@ -949,7 +949,7 @@ def run_bot():
 def script_load(settings):
     global node_process
     print("[MAIN LOG] OBS script_load() called.")
-    server_dir = os.path.join(HERE, "stream-overlay")
+    server_dir = str(OVERLAY_DIR)
     print(f"[MAIN LOG] Starting node server process in {server_dir}...")
     node_process = subprocess.Popen(
         ["node", "server.js"],

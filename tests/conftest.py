@@ -1,11 +1,11 @@
 """Set-up shared by every test.
 
-The project runs in two Python environments, so the tests are split in two folders:
+The tests follow the two halves of the package in src/shoxx_twitch_bot:
 
-    tests/bot    the chat bot and its helpers     -> run in the `TwitchBot` environment
-    tests/tools  the offline tools in demo_tools  -> run in the `tools` environment
+    tests/bot    the chat bot and its helpers  (shoxx_twitch_bot.bot)
+    tests/tools  the offline tools             (shoxx_twitch_bot.tools)
 
-This file holds what both halves need:
+Everything runs in the one environment `TwitchBot`. This file holds what both halves need:
 
 1. `.env` is never loaded, so no real secret is in memory during a test.
 2. A guard fails any test that tries to write a file inside the repo.
@@ -21,7 +21,9 @@ import pytest
 
 TESTS = Path(__file__).resolve().parent
 REPO = TESTS.parent
-for _p in (REPO, REPO / "demo_tools", TESTS):
+# src/ is on the path so the tests also run before `pip install -e .`; the repo root is
+# there for obs_script.py, and tests/ for support.py.
+for _p in (REPO, REPO / "src", TESTS):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 

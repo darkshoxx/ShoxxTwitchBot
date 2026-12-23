@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-import demo_queue as dq
+from shoxx_twitch_bot.bot import demo_queue as dq
 from support import FakeCategory, FakeMessage, FakeStream, FakeTwitch, run
 
 GAMES_AND_DEMOS = FakeCategory("2634", "Games + Demos")

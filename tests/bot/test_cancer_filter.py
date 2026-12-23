@@ -1,8 +1,8 @@
 """cancer_filter.py: spotting "fancy unicode" spam without flagging normal chatters."""
 import pytest
 
-import cancer_filter
-import main
+from shoxx_twitch_bot.bot import cancer_filter
+from shoxx_twitch_bot.bot import main
 
 FULLWIDTH = "Ｈｅｌｌｏ ｗｏｒｌｄ ｆｒｉｅｎｄｓ"
 RUSSIAN = "Привет всем, как у вас дела сегодня"

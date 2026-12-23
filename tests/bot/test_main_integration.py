@@ -9,9 +9,9 @@ import subprocess
 
 import pytest
 
-import demo_queue as dq
-import main
-import websocket_module as wm
+from shoxx_twitch_bot.bot import demo_queue as dq
+from shoxx_twitch_bot.bot import main
+from shoxx_twitch_bot.bot import websocket_module as wm
 from support import FakeBot, FakeCategory, FakeMessage, FakeTwitch, run
 
 pytestmark = pytest.mark.integration

@@ -1,7 +1,33 @@
 # Changelog
 
 All notable changes to this project are listed here, newest first.
-The version number lives in `pyproject.toml`. The `package.json` files in `stream-overlay/` and `stream-overlay/public/tranisitions/` follow it.
+The version number lives in `pyproject.toml`. The `package.json` files in `stream-overlay/` and `stream-overlay/tools/tranisitions/` follow it.
+
+## 1.1.1 - 2026-12-23
+
+Result of code review task 6 (repo structure). Files were moved and the references to them updated. No change to what the code does, but the way it is started has changed.
+
+### Changed
+
+- The Python code is now a package in `src/shoxx_twitch_bot/`, with the bot in `bot/` and the offline tools (formerly `demo_tools/` and `sync_bingo_labels.py`) in `tools/`. Install it once with `pip install -e .`.
+- **OBS loads `obs_script.py` in the repo root** instead of `main.py`. The script entry in OBS has to be set again.
+- **Start commands.** The bot outside OBS: `python -m shoxx_twitch_bot.bot.main`. A tool: `python -m shoxx_twitch_bot.tools.<name>`, for example `python -m shoxx_twitch_bot.tools.sync_bingo_labels`.
+- All data files are in the new folder `data/`: `banned_terms.txt`, `bingo-labels.txt`, `files.txt`, `current_queue.json`, `done.txt`, `pokelog.txt`. The overlay server no longer hands any of them out as static files.
+- The render tools moved out of the served folder: `stream-overlay/public/tranisitions/` and `demo_tools/IntroGen/` are now in `stream-overlay/tools/`. A transition file used by OBS has a new path.
+- IntroGen uses the overlay server's `tokens.css` instead of its own older copy. The next render of the intro uses the overlay's current colours.
+- One Python environment (`TwitchBot`) for everything. The optional dependency group `tools` is gone; its packages are in the main list.
+- `requests` raised from 2.32.3 to 2.34.2, because the Google client needs 2.33 or later. `numpy` is pinned to 2.1.2, the version already installed with OpenCV.
+- The Google login file of `upload_playtests` is expected at `token.json` in the repo root, no longer in `demo_tools/`.
+- The rendered transition videos (`.webm`) are no longer tracked. They are made by `stream-overlay/tools/tranisitions/capture.js`.
+
+### Added
+
+- `src/shoxx_twitch_bot/paths.py`: the one place that says where the repo's folders are.
+- `data/example/`: small made-up samples of the data files.
+
+### Removed
+
+- Files nothing used: `pokename_new.wav`, the folder `output/`, old copies of `current_queue.json` and `done.txt` under `stream-overlay/public/assets/`, and `placeholder.txt` there.
 
 ## 1.1.0 - 2026-12-22
 

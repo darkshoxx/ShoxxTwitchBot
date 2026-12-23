@@ -5,7 +5,7 @@ import types
 
 import pytest
 
-import no_console
+from shoxx_twitch_bot.bot import no_console
 
 
 class RecordingBase:

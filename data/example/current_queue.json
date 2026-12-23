@@ -1,0 +1,14 @@
+[
+  {
+    "type": "usual",
+    "game": "Example Game One"
+  },
+  {
+    "type": "usual",
+    "game": "Example Game Two"
+  },
+  {
+    "type": "usual",
+    "game": "Another Example"
+  }
+]

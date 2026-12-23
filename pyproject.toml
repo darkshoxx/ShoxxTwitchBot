@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ShoxxTwitchBot"
-version = "1.1.0"
+version = "1.1.1"
 description = "Twitch Chat Bot with bespoke Modules for fun"
 readme = "README.md"
 authors = [{ name = "darkshoxx" }]
@@ -18,7 +18,8 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
 ]
-# Exact versions: the ones the bot is known to work with (conda environment "TwitchBot").
+# Exact versions: the ones the project is known to work with (conda environment "TwitchBot").
+# The bot (shoxx_twitch_bot.bot) and the tools (shoxx_twitch_bot.tools) share this one list.
 # WhoDisPokemon is not listed here. It is the git submodule in external/WhoDisPokemon
 # and is installed from there: pip install -e external/WhoDisPokemon
 dependencies = [
@@ -28,7 +29,8 @@ dependencies = [
     "opencv-python==4.10.0.84",
     "python-dotenv==1.0.1",
     "pywin32==306; sys_platform == 'win32'",
-    "requests==2.32.3",
+    # 2.33 or later is required by the Google client below.
+    "requests==2.34.2",
     "twitchAPI==4.3.0",
     # Time zone data. Windows has none that Python can use.
     "tzdata==2024.1",
@@ -37,24 +39,19 @@ dependencies = [
     "ffmpeg-python==0.2.0",
     "pillow==10.4.0",
     "pydub==0.25.1",
+    # Only the tools use these.
+    "discord.py==2.7.1",
+    "google-api-python-client==2.201.0",
+    "google-auth==2.56.3",
+    "google-auth-oauthlib==1.5.0",
+    "httplib2==0.32.1",
+    "numpy==2.1.2",
 ]
 
 [project.urls]
 Homepage = "https://github.com/darkshoxx/ShoxxTwitchBot"
 
 [project.optional-dependencies]
-# The scripts in demo_tools/ (conda environment "tools").
-tools = [
-    "aiohttp==3.10.5",
-    "discord.py==2.7.1",
-    "google-api-python-client==2.201.0",
-    "google-auth==2.56.3",
-    "google-auth-oauthlib==1.5.0",
-    "httplib2==0.32.1",
-    "numpy==2.0.2",
-    "pillow==10.4.0",
-    "python-dotenv==1.0.1",
-]
 dev = [
     "flake8==6.0.0",
 ]
@@ -64,7 +61,7 @@ testing = [
 ]
 
 [tool.setuptools.packages.find]
-where = ["."]
+where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -80,13 +77,7 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["."]
-omit = [
-    "tests/*",
-    "external/*",
-    "scratch.py",
-    "*/node_modules/*",
-]
+source = ["src"]
 disable_warnings = ["couldnt-parse"]
 
 [tool.coverage.report]

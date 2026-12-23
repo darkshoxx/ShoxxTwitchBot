@@ -11,7 +11,7 @@ import httplib2
 import pytest
 from googleapiclient.errors import HttpError
 
-import upload_playtests as up
+from shoxx_twitch_bot.tools import upload_playtests as up
 
 ROW = {"Index": "5", "Game Name": "Slag Run: Reloaded", "Studio": "Dev Co", "Date": "05-09-26", "Video Index": "10"}
 CSV_ROW = "5,Slag Run,Dev Co,05-09-26,10,0:10,1:10,True,False"
@@ -383,7 +383,7 @@ integration = pytest.mark.integration
 
 
 def uploaded_column(workspace):
-    import playtest_editor
+    from shoxx_twitch_bot.tools import playtest_editor
     return [row["Uploaded"] for row in playtest_editor.load_csv()[1]]
 
 
