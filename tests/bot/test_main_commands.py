@@ -2,7 +2,6 @@
 import pytest
 
 from shoxx_twitch_bot.bot import main
-from shoxx_twitch_bot.bot import websocket_module
 from support import FakeBot, FakeCommand, FakeMessage, run
 
 
@@ -78,67 +77,6 @@ def test_song_code_plays_its_video(played, text, video, scene, seconds):
 def test_unknown_song_code_plays_nothing(played):
     run(main.check_message_for_song(FakeMessage("hello")))
     assert played == []
-
-
-# ── ASCII filter ──────────────────────────────────────────────────────────────
-def test_ascii_lists_all_parameters(isolated):
-    msg = FakeMessage("!ascii")
-    run(main.check_message_for_filter(msg))
-    reply = msg.replies[0]
-    assert reply.startswith("ASCII filter params: ")
-    assert "cells_h=160 [1-320]" in reply
-    assert "dyn_sat=on" in reply and "dyn_val=off" in reply
-    assert isolated.obs.requests == []
-
-
-def test_asciidefault_resets_every_parameter(isolated):
-    msg = FakeMessage("!asciidefault")
-    run(main.check_message_for_filter(msg))
-    assert msg.replies == ["ASCII filter reset to defaults."]
-    sent = {}
-    for name, data in isolated.obs.requests:
-        assert name == "SetSourceFilterSettings"
-        sent.update(data["filterSettings"])
-    assert sent == {name: p["default"] for name, p in websocket_module.FILTER_PARAMS.items()}
-
-
-@pytest.mark.parametrize("text, value", [
-    ("!filter cells_h 80", 80),
-    ("!FILTER CELLS_H 80", 80),
-    ("!filter tol_x 1.5", 1.5),
-    ("!filter dyn_val on", True),
-    ("!filter dyn_sat no", False),
-])
-def test_filter_sets_a_value_in_obs(isolated, text, value):
-    msg = FakeMessage(text)
-    run(main.check_message_for_filter(msg))
-    param = text.split()[1].lower()
-    assert isolated.obs.requests[-1][1]["filterSettings"] == {param: value}
-    assert msg.replies == [f"ASCII filter: {param} set to {value}."]
-
-
-@pytest.mark.parametrize("text, reply", [
-    ("!filter cells_h", "Usage: !filter <variable> <value>"),
-    ("!filter cells_h 1 2", "Usage: !filter <variable> <value>"),
-    ("!filter nope 1", "Unknown param 'nope'. Use !ascii to see all params."),
-    ("!filter cells_h 999", "cells_h must be between 1 and 320."),
-    ("!filter cells_h 0", "cells_h must be between 1 and 320."),
-    ("!filter tol_sat 1.5", "tol_sat must be between 0.0 and 1.0."),
-    ("!filter dyn_val maybe", "dyn_val must be on/off."),
-    ("!filter cells_h abc", "Invalid value 'abc' for cells_h."),
-    ("!filter cells_h 1.5", "Invalid value '1.5' for cells_h."),
-])
-def test_filter_rejects_bad_input(isolated, text, reply):
-    msg = FakeMessage(text)
-    run(main.check_message_for_filter(msg))
-    assert msg.replies == [reply]
-    assert isolated.obs.requests == []
-
-
-def test_filter_ignores_other_messages(isolated):
-    msg = FakeMessage("filter cells_h 80")
-    run(main.check_message_for_filter(msg))
-    assert msg.replies == [] and isolated.obs.requests == []
 
 
 # ── !reply ────────────────────────────────────────────────────────────────────

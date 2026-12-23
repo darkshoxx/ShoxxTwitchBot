@@ -160,7 +160,7 @@ The video clips are in `stream-overlay/public/assets/videos/` and are not kept i
 
 ```
 conda activate TwitchBot
-python -m pytest                     # 516 Python tests
+python -m pytest                     # 517 Python tests
 
 cd stream-overlay
 npm test                             # 45 tests of the server's access rules
@@ -174,6 +174,7 @@ Coverage: `python -m coverage run -m pytest`, then `python -m coverage report`.
 
 - Windows only: the bot uses Windows interfaces to start programs and, for the wheel, to find and switch windows.
 - The wheel (the chat command "spin") is in `bot/wheel.py`, apart from the rest of the bot. The wheel program itself is a separate project and has not been used for years; without it, a "spin" is answered in chat and nothing spins. Autospin is paused.
+- The ASCII filter for the webcam (`!ascii`, `!asciidefault`, `!filter`) is in `bot/ascii_filter.py`, also apart from the rest of the bot. It works, but is not in use on stream at the moment.
 - Fixed paths on the streaming PC are written into the code: the demo shortcut folder on the Desktop (`bot/demo_queue.py`, `tools/files_writer.py`), the video folders on drive D: (`tools/playtest_editor.py`, `tools/playtest_paths.py`), and a file of the separate project Alt-Tab-Randomizer (`bot/main.py`).
 - The overlay server speaks plain HTTP. Use it on the home network only.
 - The overlay server's `/set` route (forcing a layout element on or off) is switched off; its code is kept in `server.js`, marked as stale.

@@ -180,7 +180,14 @@ The repo is the automation stack for the darkshoxx Twitch stream. It has three p
   - flake8 findings: 0, down from 10.
 - **Version before and after:** 1.1.3 before, 1.2.0 after. The user reported that 1.1.3 is tagged.
 - **Left to the user:** four `.env` lines that can go, the live check in OBS, commit, push, tag `1.2.0`. The checklist is at the end of `9.md`.
-- **Left open:** the bot has not been started since the change to the login and start-up code.
+- **Left open:** nothing. The user confirmed the live check and reported 1.2.0 as tagged.
+- **2026-12-23, addition (version 1.2.1):** at the user's request the ASCII filter was moved into its own module `bot/ascii_filter.py`, like the wheel, with its tests in `tests/bot/test_ascii_filter.py`. Code moved unchanged; 517 Python tests and 45 server tests pass, flake8 0. Recorded at the end of `9.md`. Left to the user: a short live check, commit, push, tag `1.2.1`.
+
+### Task 10: History, branches and vulnerable versions
+
+- **Report:** `10.md`.
+- **2026-12-23, part 1:** done as far as the reviewer can go. 7 entries. The reviewer's own pass covered the versions: 123 installed Python packages checked against the OSV database, `npm audit` in the three Node folders. History and branches cannot be seen by the reviewer; the report gives the commands for the user (a second `gitleaks` run, a branch listing). Nothing was changed.
+- **Part 2:** waiting for the user: the two outputs and eight decisions at the end of `10.md`, and the confirmation that 1.2.1 is committed and tagged.
 
 ### Open point on version tags (2026-12-22)
 

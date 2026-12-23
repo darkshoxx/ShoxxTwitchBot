@@ -3,6 +3,14 @@
 All notable changes to this project are listed here, newest first.
 The version number lives in `pyproject.toml`. The `package.json` files in `stream-overlay/` and `stream-overlay/render-tools/transitions/` follow it.
 
+## 1.2.1 - 2026-12-23
+
+Addition to code review task 9. What the bot does is unchanged.
+
+### Changed
+
+- The ASCII filter (`!ascii`, `!asciidefault`, `!filter`) moved from `bot/main.py` and `bot/websocket_module.py` into the new `bot/ascii_filter.py`, so it can be used on its own. The bot still calls it as before.
+
 ## 1.2.0 - 2026-12-23
 
 Result of code review task 9 (best practice): unused code removed, the wheel in its own module, imports tidied. What the bot and the server do is unchanged.

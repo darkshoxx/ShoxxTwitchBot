@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ShoxxTwitchBot"
-version = "1.2.0"
+version = "1.2.1"
 description = "Twitch Chat Bot with bespoke Modules for fun"
 readme = "README.md"
 authors = [{ name = "darkshoxx" }]

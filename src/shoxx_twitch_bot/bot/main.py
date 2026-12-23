@@ -18,11 +18,12 @@ from twitchAPI.type import AuthScope, ChatEvent
 from unidecode import unidecode
 
 # websocket_module stays the first of the bot's own modules, as before: it loads no_console.
-from shoxx_twitch_bot.bot.websocket_module import (FILTER_PARAMS, LOOM_SONG_DICT, MYST_SONG_DICT,
+from shoxx_twitch_bot.bot.websocket_module import (LOOM_SONG_DICT, MYST_SONG_DICT,
                                                    OOT_SONG_DICT, SCENE_DICT, SHIV_SONG_DICT,
                                                    play_me, push_overlay_event, queue_pokemon,
-                                                   set_filter_param, start_video_queue,
+                                                   start_video_queue,
                                                    toggle_webcam_active)
+from shoxx_twitch_bot.bot.ascii_filter import check_message_for_filter
 from shoxx_twitch_bot.bot.cancer_filter import cancer_ratio, is_cancer_message
 from shoxx_twitch_bot.bot.demo_queue import (
     cmd_reload_labels,
@@ -346,63 +347,6 @@ async def check_message_for_music_hints(msg: ChatMessage):
     if msg.text[:5] == "hints":
         print(f"[MAIN LOG] hints requested by {msg.user.name}")
         await msg.reply(f"Here are the music hints:{MUSIC_HINTS}")
-
-
-async def check_message_for_filter(msg: ChatMessage):
-    text = msg.text.strip()
-    if text.lower() == "!ascii":
-        print(f"[MAIN LOG] ASCII filter params requested by {msg.user.name}")
-        parts = []
-        for name, p in FILTER_PARAMS.items():
-            if p["type"] == "bool":
-                parts.append(f"{name}={'on' if p['default'] else 'off'}")
-            else:
-                parts.append(f"{name}={p['default']} [{p['min']}-{p['max']}]")
-        await msg.reply("ASCII filter params: " + "  |  ".join(parts))
-        return
-    if text.lower() == "!asciidefault":
-        print(f"[MAIN LOG] Resetting ASCII filter parameters to defaults via request from {msg.user.name}")
-        for name, p in FILTER_PARAMS.items():
-            await set_filter_param(name, p["default"])
-        await msg.reply("ASCII filter reset to defaults.")
-        return
-    if not text.lower().startswith("!filter "):
-        return
-    parts = text.split()
-    if len(parts) != 3:
-        await msg.reply("Usage: !filter <variable> <value>")
-        return
-
-    _, param, raw_value = parts
-    param = param.lower()
-
-    if param not in FILTER_PARAMS:
-        await msg.reply(f"Unknown param '{param}'. Use !ascii to see all params.")
-        return
-
-    p = FILTER_PARAMS[param]
-
-    try:
-        if p["type"] in ("int", "float"):
-            value = int(raw_value) if p["type"] == "int" else float(raw_value)
-            if not (p["min"] <= value <= p["max"]):
-                await msg.reply(f"{param} must be between {p['min']} and {p['max']}.")
-                return
-        elif p["type"] == "bool":
-            if raw_value.lower() in ("true", "on", "1", "yes"):
-                value = True
-            elif raw_value.lower() in ("false", "off", "0", "no"):
-                value = False
-            else:
-                await msg.reply(f"{param} must be on/off.")
-                return
-    except ValueError:
-        await msg.reply(f"Invalid value '{raw_value}' for {param}.")
-        return
-
-    print(f"[MAIN LOG] Setting filter param '{param}' to {value}")
-    await set_filter_param(param, value)
-    await msg.reply(f"ASCII filter: {param} set to {value}.")
 
 
 async def set_abort(set_to: bool):

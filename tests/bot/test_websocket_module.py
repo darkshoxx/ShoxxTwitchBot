@@ -155,21 +155,6 @@ def test_play_me_with_an_empty_clip_folder_plays_nothing(queued):
 
 
 # ── OBS ───────────────────────────────────────────────────────────────────────
-def test_filter_value_is_sent_to_obs(isolated):
-    run(wm.set_filter_param("cells_h", 80))
-    assert isolated.obs.address == ("localhost", 4455)
-    assert isolated.obs.requests == [("SetSourceFilterSettings", {
-        "sourceName": wm.FILTER_SOURCE_NAME, "filterName": wm.FILTER_NAME,
-        "filterSettings": {"cells_h": 80}, "overlay": True})]
-    assert isolated.obs.disconnected == 1
-
-
-def test_filter_survives_obs_not_running(isolated):
-    isolated.obs.fail_connect = True
-    run(wm.set_filter_param("cells_h", 80))               # must not raise
-    assert isolated.obs.requests == []
-
-
 def test_webcam_button_is_pressed_twice(isolated, no_sleep):
     run(wm.toggle_webcam_active())
     button = ("PressInputPropertiesButton", {"inputName": "BGRemoved Facecam", "propertyName": "activate"})
@@ -181,10 +166,3 @@ def test_webcam_toggle_survives_obs_not_running(isolated, no_sleep):
     isolated.obs.fail_connect = True
     run(wm.toggle_webcam_active())                        # must not raise
     assert isolated.obs.requests == []
-
-
-def test_filter_parameter_table_is_consistent():
-    for name, p in wm.FILTER_PARAMS.items():
-        assert p["type"] in ("int", "float", "bool"), name
-        if p["type"] != "bool":
-            assert p["min"] <= p["default"] <= p["max"], name

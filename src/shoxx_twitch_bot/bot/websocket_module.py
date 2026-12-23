@@ -280,36 +280,3 @@ async def play_me(index, scene_index: str, sleep_time=None):
 
     if src:
         await play_video(src, sleep_time)
-
-FILTER_SOURCE_NAME = "5 Facecam Import for Server"
-FILTER_NAME = "Phase-E"
-
-FILTER_PARAMS = {
-    "cells_h":    {"type": "int",   "default": 160, "min": 1,   "max": 320},
-    "cells_v":    {"type": "int",   "default": 40,  "min": 1,   "max": 180},
-    "num_colours": {"type": "int",   "default": 4,   "min": 1,   "max": 20},
-    "tol_x":      {"type": "float", "default": 0.7, "min": 0.0, "max": 2.0},
-    "tol_y":      {"type": "float", "default": 0.7, "min": 0.0, "max": 2.0},
-    "tol_sat":    {"type": "float", "default": 0.1, "min": 0.0, "max": 1.0},
-    "dyn_sat":    {"type": "bool",  "default": True},
-    "dyn_val":    {"type": "bool",  "default": False},
-}
-
-
-async def set_filter_param(param: str, value):
-    from obswebsocket import obsws, requests as obs_req
-    OBS_PW = os.getenv("OBS_PW")
-    try:
-        ws = obsws("localhost", 4455, OBS_PW)
-        ws.connect()
-        try:
-            ws.call(obs_req.SetSourceFilterSettings(
-                sourceName=FILTER_SOURCE_NAME,
-                filterName=FILTER_NAME,
-                filterSettings={param: value},
-                overlay=True,
-            ))
-        finally:
-            ws.disconnect()
-    except Exception as exc:
-        print(f"[WS ERROR LOG] set_filter_param failed: {exc}")
