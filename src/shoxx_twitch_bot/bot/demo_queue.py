@@ -15,6 +15,8 @@ from typing import Optional
 import urllib.parse
 import webbrowser
 
+import aiohttp
+
 from shoxx_twitch_bot.paths import DATA_DIR
 
 QUEUE_FILE  = os.path.join(DATA_DIR, "current-queue.json")
@@ -27,7 +29,6 @@ REMOVE_PLAYED_SHORTCUTS = True   # !next deletes the shortcut of the demo that j
 LAUNCH_NEXT_SHORTCUT    = True   # !next launches the shortcut of the demo that is now on top
 
 BINGO_URL          = "https://bingobaker.com#6ab178cff57bd77c"
-GAMES_AND_DEMOS_ID = "2634"
 OWNER              = "darkshoxx"
 BRITISH_TZ         = zoneinfo.ZoneInfo("Europe/London")
 SERVER             = "http://localhost:3000"
@@ -147,7 +148,6 @@ def _log_done(entry: dict):
 
 async def queue_is_open() -> bool:
     try:
-        import aiohttp
         async with aiohttp.ClientSession() as session:
             async with session.get(f"{SERVER}/layout", timeout=aiohttp.ClientTimeout(total=1)) as r:
                 data = await r.json()
@@ -261,20 +261,6 @@ async def _get_category_viewers(twitch, game_id: str) -> int:
     return total
 
 
-async def _log(message: str):
-    """Push a log-only event to the server console (does not broadcast to overlays)."""
-    try:
-        import aiohttp
-        async with aiohttp.ClientSession() as session:
-            await session.post(
-                f"{SERVER}/event",
-                json={"type": "log", "message": message},
-                timeout=aiohttp.ClientTimeout(total=1),
-            )
-    except Exception:
-        pass
-
-
 async def _apply_category(twitch, broadcaster_id: str, cat) -> str:
     if twitch and broadcaster_id:
         await twitch.modify_channel_information(broadcaster_id=broadcaster_id, game_id=cat.id)
@@ -287,11 +273,6 @@ async def _apply_category(twitch, broadcaster_id: str, cat) -> str:
         return f"Category set to '{cat.name}'. Currently {viewer_count:,} viewers across all live streams."
 
     return f"Category set to '{cat.name}'."
-
-
-async def _apply_category_by_id(twitch, broadcaster_id: str, game_id: str):
-    if twitch and broadcaster_id:
-        await twitch.modify_channel_information(broadcaster_id=broadcaster_id, game_id=game_id)
 
 
 async def _set_twitch_category(twitch, broadcaster_id: str, game_name: str) -> str:
@@ -465,8 +446,6 @@ async def cmd_next(twitch, broadcaster_id: str) -> str:
     if new_top is None:
         return " ".join(p for p in [f"Done: {done_label}. Queue is now empty.", *notes] if p)
 
-    next_label = _format_entry(new_top)
-
     # Automatically set category whenever top updates
     cat_result = await cmd_set(twitch, broadcaster_id)
 
@@ -475,23 +454,22 @@ async def cmd_next(twitch, broadcaster_id: str) -> str:
     return " ".join(p for p in [f"Done: {done_label}.", cat_result, *notes] if p)
 
 
-async def cmd_open() -> str:
+async def _post_to_server(path: str):
+    """POST to the overlay server. A server that is down or slow is ignored."""
     try:
-        import aiohttp
         async with aiohttp.ClientSession() as session:
-            await session.post(f"{SERVER}/queue/open", timeout=aiohttp.ClientTimeout(total=1))
+            await session.post(f"{SERVER}{path}", timeout=aiohttp.ClientTimeout(total=1))
     except Exception:
         pass
+
+
+async def cmd_open() -> str:
+    await _post_to_server("/queue/open")
     return "Queue is now open! Use !enter to join."
 
 
 async def cmd_close() -> str:
-    try:
-        import aiohttp
-        async with aiohttp.ClientSession() as session:
-            await session.post(f"{SERVER}/queue/close", timeout=aiohttp.ClientTimeout(total=1))
-    except Exception:
-        pass
+    await _post_to_server("/queue/close")
     return "Queue is now closed."
 
 

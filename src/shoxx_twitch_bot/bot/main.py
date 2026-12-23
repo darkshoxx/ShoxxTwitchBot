@@ -1,37 +1,39 @@
 import asyncio
-import math
+import html
+import json
 import os
 import random
-import socket
-import string
+import re
+import subprocess
+import sys
 import threading
-import time
 import webbrowser
-from typing import List
-import win32.win32gui as gui
-import win32com.client as the_client
+
+import aiohttp
 from dotenv import load_dotenv
 from twitchAPI.chat import Chat, ChatCommand, ChatMessage, EventData
 from twitchAPI.oauth import UserAuthenticationStorageHelper, UserAuthenticator
 from twitchAPI.twitch import Twitch
 from twitchAPI.type import AuthScope, ChatEvent
-from shoxx_twitch_bot.bot.websocket_module import (FILTER_PARAMS, set_filter_param, start_video_queue,
-                                                   push_overlay_event, queue_pokemon)
 from unidecode import unidecode
+
+# websocket_module stays the first of the bot's own modules, as before: it loads no_console.
+from shoxx_twitch_bot.bot.websocket_module import (FILTER_PARAMS, LOOM_SONG_DICT, MYST_SONG_DICT,
+                                                   OOT_SONG_DICT, SCENE_DICT, SHIV_SONG_DICT,
+                                                   play_me, push_overlay_event, queue_pokemon,
+                                                   set_filter_param, start_video_queue,
+                                                   toggle_webcam_active)
 from shoxx_twitch_bot.bot.cancer_filter import cancer_ratio, is_cancer_message
-import aiohttp
 from shoxx_twitch_bot.bot.demo_queue import (
     cmd_reload_labels,
-    load_queue,
     cmd_enter, cmd_leave, cmd_current, cmd_peek, cmd_next,
     cmd_open, cmd_close, cmd_bingo,
     handle_fuzzy_reply, resolve_fuzzy_answer,
     queue_is_open, OWNER, cmd_set, get_top_game_name
 )
-
-
-from shoxx_twitch_bot.paths import DATA_DIR, ENV_FILE, OVERLAY_DIR, REPO_ROOT
 from shoxx_twitch_bot.bot.pokemon import get_pokemon_type_list, POKETYPES
+from shoxx_twitch_bot.bot.wheel import auto_spinner, check_message_for_spin, toggle_autospin
+from shoxx_twitch_bot.paths import DATA_DIR, ENV_FILE, OVERLAY_DIR, REPO_ROOT
 
 try:
     import obspython as obs
@@ -45,66 +47,34 @@ except ImportError:
 if obs:
     try:
         obs.script_log(obs.LOG_INFO, "Import phase start")
-        import sys
         obs.script_log(obs.LOG_INFO, f"Python exe: {sys.executable}")
     except Exception as e:
         obs.script_log(obs.LOG_ERROR, str(e))
 
-STREAMING_SOFTWARE = "OBS"
-
-if STREAMING_SOFTWARE == "OBS":
-    from shoxx_twitch_bot.bot.websocket_module import (LOOM_SONG_DICT, MYST_SONG_DICT,
-                                                       OOT_SONG_DICT, POKE_VID_DICT,
-                                                       SHIV_SONG_DICT, play_me, SCENE_DICT,
-                                                       toggle_webcam_active)
-# elif STREAMING_SOFTWARE == "SLOBS":
-#     from websocket_module_SLOBS import (LOOM_SONG_DICT, MYST_SONG_DICT,
-#                                         OOT_SONG_DICT, play_me, POKE_VID_DICT,
-#                                         SCENE_DICT, SHIV_SONG_DICT,
-#                                         toggle_webcam_active)
-
-BANFILE = os.path.join(DATA_DIR, "banned-terms.txt")
 ENV = str(ENV_FILE)
 load_dotenv(ENV)
 
 SE_DASH = "https://streamelements.com/dashboard"
-MUSIC_REQUEST_WINDOW_URL = SE_DASH + "/mediarequest/general"
 SE_ACTIVITY_FEED_URL = SE_DASH + "/5e9a2c08f268f86e34384b19/activity/popout"
 BACKUP_PLAYLIST = (
     "https://www.youtube.com/" +
     "watch?v=ugo6ASPVu9g&list=PL81qmzvK51I2odHo1sarrsWtOtHAQ1hag"
     )
 
-SONG_DICTS = [
-    OOT_SONG_DICT,
-    LOOM_SONG_DICT,
-    SHIV_SONG_DICT,
-    MYST_SONG_DICT,
+# The games with song videos: (name for the log, song table, scene, seconds if the length can't be read)
+SONG_GAMES = [
+    ("OOT", OOT_SONG_DICT, "oot", 10),
+    ("Loom", LOOM_SONG_DICT, "loom", 7),
+    ("Shivers", SHIV_SONG_DICT, "shiv", 7),
+    ("Myst", MYST_SONG_DICT, "myst", 7),
 ]
 
-MUSIC_HINTS = [key + "\n" for dicti in SONG_DICTS for key, _ in dicti.items()]
-MUSIC_HINTS = "".join(MUSIC_HINTS)
-BOT_ACCOUNT = "SHOXX"
-if BOT_ACCOUNT == "BFTD":
-    client_secret = os.getenv("CLIENT_SECRET_BFTD")
-    client_id = os.getenv("CLIENT_ID_BFTD")
-elif BOT_ACCOUNT == "SHOXX":
-    client_secret = os.getenv("CLIENT_SECRET_SHOXX")
-    client_id = os.getenv("CLIENT_ID_SHOXX")
-else:
-    raise Exception("Invalid Bot Account")
+MUSIC_HINTS = "".join(key + "\n" for _, songs, _, _ in SONG_GAMES for key in songs)
 
-HOST = 'localhost'
-PORT = 5003
+client_secret = os.getenv("CLIENT_SECRET_SHOXX")
+client_id = os.getenv("CLIENT_ID_SHOXX")
 BROADCASTER_ID = os.getenv("BROADCASTER_ID")
-if BOT_ACCOUNT == "BFTD":
-    MODERATOR_ID = os.getenv("MODERATOR_ID")
-elif BOT_ACCOUNT == "SHOXX":
-    MODERATOR_ID = os.getenv("BROADCASTER_ID")
-else:
-    raise Exception("Invalid Bot Account")
-
-OPERA_PATH = os.getenv("OPERA_PATH")
+MODERATOR_ID = BROADCASTER_ID       # the bot runs as the broadcaster's own account
 
 USER_SCOPE = [
     AuthScope.CHAT_READ,
@@ -114,17 +84,14 @@ USER_SCOPE = [
     AuthScope.CHANNEL_MANAGE_BROADCAST
     ]
 TARGET_CHANNEL = "darkshoxx"
-load_queue()
 _twitch = None
 ABORT = False
-auto_spin = False
 INTERFACE = r"C:\Code\GithubRepos\Alt-Tab-Randomizer\interface.txt"
 POKE_LOG = os.path.join(DATA_DIR, "pokelog.txt")
 TOKEN_FILE = os.path.join(REPO_ROOT, "user_token.json")
 BAD_TERMS_START = ["viewersonth", "aiviewersst", "aiviewerstw", "wantpopular", "wannamorevi", "topviewerss", "bestviewers", "cheapviewer", "cheapfollow", "bestfollowe", "viewersstre", "estviewersm"]
 BAD_TERMS_END = ["realviewers", "heapviewers", "apfollowers", "stfollowers", "op58.online", "eamboo.live", "vethespace)", "reamboo.org", "xadsxonline", "reamboo.com", "wichmax.com", "romotion.ru"]
 BAD_CANDIDATE = "ᐯ𝐼𝐄ᗯ𝑬ᖇＳ 𝕆ᑎ 𝖳ᕼ𝓔 𝕊Ｔᖇᴇᗩᗰ 𝐒𝑇ᖇ𝐄ᗩᗰ_ᑭᖇᴏᗰ𝑂Ｔ𝐼ᴏᑎ 𝑑ᴏ𝚝 𝓻𝑢"
-BAD_CANDIDATE_RENDERED_IN_LOG = " 𝐼𝐄 𝑬 Ｓ 𝕆  𝖳 𝓔 𝕊Ｔ ᴇ   𝐒𝑇 𝐄  _  ᴏ 𝑂Ｔ𝐼ᴏ  𝑑ᴏ𝚝 𝓻𝑢"
 # Spam often starts by addressing the channel. That part is cut off before the comparison.
 CHANNEL_PREFIXES = ("@darkshoxx", "darkshoxx")
 BAN_TIMEOUT = 5
@@ -133,7 +100,6 @@ BAN_TIMEOUT = 5
 def render_emotes(text: str, emotes: dict) -> str:
     print(f"[MAIN LOG] Rendering emotes for text: '{text}' | Emotes dict: {emotes}")
     if not emotes:
-        import html
         return html.escape(text)
 
     ranges = []
@@ -142,8 +108,6 @@ def render_emotes(text: str, emotes: dict) -> str:
             ranges.append((int(pos['start_position']), int(pos['end_position']), emote_id))
     ranges.sort(key=lambda x: x[0])
 
-    import html
-    import re
     result = []
     cursor = 0
     for start, end, emote_id in ranges:
@@ -162,58 +126,6 @@ def render_emotes(text: str, emotes: dict) -> str:
     rendered = ''.join(result)
     print(f"[MAIN LOG] Emote rendering result: '{rendered}'")
     return rendered
-
-
-def put_wheel_in_foreground():
-    print("[MAIN LOG] Putting Wheel window in foreground...")
-    import pythoncom
-    wheel_handles = get_wheel_handle_list()
-    print(f"[MAIN LOG] Found wheel handles: {wheel_handles}")
-    for handle in wheel_handles:
-        shell = the_client.Dispatch("WScript.Shell", pythoncom.CoInitialize())
-        shell.SendKeys("%")
-        gui.SetForegroundWindow(handle)
-
-
-def get_wheel_handle_list() -> List[int]:
-    all_handles_list = get_all_handles()
-    returned_handles = []
-    for handle in all_handles_list:
-        if "WheelV1" in gui.GetWindowText(handle) and (
-                "Processing" not in gui.GetWindowText(handle)
-                ):
-            returned_handles.append(handle)
-    return returned_handles
-
-
-def get_all_handles() -> List:
-    current_handle = 0
-    while current_handle == 0:
-        current_handle = gui.GetForegroundWindow()
-    list_of_handles = [current_handle]
-    next_handles = get_half_handles(current_handle, "next")
-    previous_handles = get_half_handles(current_handle, "previous")
-    list_of_handles += next_handles
-    list_of_handles += previous_handles
-    return list_of_handles
-
-
-def get_half_handles(current_handle: List[int], direction: str) -> List[int]:
-    if direction == "next":
-        direction_int = 3
-    elif direction == "previous":
-        direction_int = 2
-    else:
-        raise Exception("Invalid search direction")
-    got_a_new_window = True
-    half_handles_list = []
-    while got_a_new_window:
-        current_handle = gui.GetWindow(current_handle, direction_int)
-        if (current_handle not in half_handles_list) and current_handle != 0:
-            half_handles_list.append(current_handle)
-        else:
-            got_a_new_window = False
-    return half_handles_list
 
 
 def check_for_best_viewers(message: str):
@@ -400,19 +312,6 @@ async def check_message_for_violations(bot: Chat, message: ChatMessage) -> bool:
     return False
 
 
-async def auto_spinner(spin):
-    print(f"[MAIN LOG] auto_spinner task started. Initial spin arg: {spin}")
-    if spin:
-        AUTO_SLEEP = 3*60
-        while True:
-            await asyncio.sleep(1)
-
-            if auto_spin:
-                print("[MAIN LOG] auto_spin is enabled. Sending spin...")
-                send_spin()
-                await asyncio.sleep(AUTO_SLEEP)
-
-
 async def on_ready(ready_event: EventData):
     print('Bot is ready for work, joining channels')
     print(f"[MAIN LOG] Joining room: {TARGET_CHANNEL}")
@@ -484,13 +383,8 @@ async def check_message_for_filter(msg: ChatMessage):
     p = FILTER_PARAMS[param]
 
     try:
-        if p["type"] == "int":
-            value = int(raw_value)
-            if not (p["min"] <= value <= p["max"]):
-                await msg.reply(f"{param} must be between {p['min']} and {p['max']}.")
-                return
-        elif p["type"] == "float":
-            value = float(raw_value)
+        if p["type"] in ("int", "float"):
+            value = int(raw_value) if p["type"] == "int" else float(raw_value)
             if not (p["min"] <= value <= p["max"]):
                 await msg.reply(f"{param} must be between {p['min']} and {p['max']}.")
                 return
@@ -518,7 +412,6 @@ async def set_abort(set_to: bool):
 
 
 async def get_abort():
-    global ABORT
     return ABORT
 
 
@@ -530,41 +423,15 @@ async def reply_command(cmd: ChatCommand):
         await cmd.reply(f'{cmd.user.name}: {cmd.parameter}')
 
 
-def send_spin():
-    print(f"[MAIN LOG] Connecting to socket {HOST}:{PORT} to send spin trigger...")
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.connect((HOST, PORT))
-            s.sendall(b'Spin Wheel of Ixupi')
-            print(f"[MAIN LOG] Successfully sent 'Spin Wheel of Ixupi' socket message.")
-    except Exception as exc:
-        print(f"[MAIN LOG ERROR] Socket send_spin failed: {exc}")
-
-
-def get_opera():
-    print(f"[MAIN LOG] Registering Opera browser at path: {OPERA_PATH}")
-    import webbrowser
-    webbrowser.register(
-        'opera', None, webbrowser.BackgroundBrowser(OPERA_PATH)
-        )
-    webbrowser.get("opera")
-
-
 async def check_message_for_song(msg: ChatMessage):
     clean_text = msg.text.lower().replace(" ", "")
     print(f"[MAIN LOG] Testing message for song trigger: '{clean_text}'")
-    if clean_text in OOT_SONG_DICT.keys():
-        print(f"[MAIN LOG] Matched OOT song: {clean_text}")
-        await play_me(OOT_SONG_DICT[clean_text], SCENE_DICT["oot"], sleep_time=10)
-    elif clean_text in LOOM_SONG_DICT.keys():
-        print(f"[MAIN LOG] Matched Loom song: {clean_text}")
-        await play_me(LOOM_SONG_DICT[clean_text], SCENE_DICT["loom"], sleep_time=7)
-    elif clean_text in SHIV_SONG_DICT.keys():
-        print(f"[MAIN LOG] Matched Shivers song: {clean_text}")
-        await play_me(SHIV_SONG_DICT[clean_text], SCENE_DICT["shiv"], sleep_time=7)
-    elif clean_text in MYST_SONG_DICT.keys():
-        print(f"[MAIN LOG] Matched Myst song: {clean_text}")
-        await play_me(MYST_SONG_DICT[clean_text], SCENE_DICT["myst"], sleep_time=7)
+    for game, songs, scene, wait in SONG_GAMES:
+        if clean_text in songs:
+            print(f"[MAIN LOG] Matched {game} song: {clean_text}")
+            await play_me(songs[clean_text], SCENE_DICT[scene], sleep_time=wait)
+            break
+
 
 GEN_POKE_DICT = {
     1: (1, 151),
@@ -623,36 +490,6 @@ async def check_message_for_pokemon(msg: ChatMessage):
         print(f"[MAIN LOG] Enqueuing Pokémon event for dex #{dex}")
         await queue_pokemon(dex)
 
-# async def test_message_for_submission(msg: ChatMessage):
-#     words = msg.text.split(" ")
-#     if words[0] in ["!add", "add", "submit", "!submit", "queue", "!queue"]:
-#         print(f"[MAIN LOG] Submission trigger detected from {msg.user.name}")
-#         await msg.reply("No viewerlevels!")
-
-
-async def check_message_for_banned_terms(bot: Chat, msg: ChatMessage):
-    """Deletes the message if one of its words is a banned term.
-
-    Capitals do not matter, and punctuation around a word is ignored: with the term
-    "badword", the words "Badword" and "badword!" match, "badwords" does not.
-    """
-    words = msg.text.split(" ")
-    with open(BANFILE) as banned_terms_file:
-        content = banned_terms_file.read()
-    # Empty lines are skipped: an empty term would match the gap between two spaces.
-    banned = {line.strip().lower() for line in content.splitlines() if line.strip()}
-
-    for word in words:
-        candidates = {word.lower(), word.strip(string.punctuation).lower()}
-        if candidates & banned:
-            print(f"[MAIN LOG] Banned word found: '{word}'. Deleting message ID: {msg.id}")
-            await bot.twitch.delete_chat_message(
-                BROADCASTER_ID,
-                MODERATOR_ID,
-                msg.id
-                )
-            return      # one delete request is enough
-
 
 def tomtest(testword, wordlist):
     return (testword in wordlist) or (wordlist[0].lower() == testword)
@@ -680,7 +517,7 @@ async def check_message_for_tom_scott(msg: ChatMessage):
 async def check_message_for_outtake(msg: ChatMessage):
     words = msg.text.split(" ")
     if words[0].lower() == "outtake":
-        if msg.user.name.lower() == "darkshoxx":
+        if msg.user.name.lower() == OWNER.lower():
             print("Status: Outtake")
             await play_me(None, SCENE_DICT["outtake"], sleep_time=7)
 
@@ -735,78 +572,8 @@ class InheritedBot(Chat):
             })
 
 
-def kill_inactive_players(bot: InheritedBot):
-    players_to_kill = []
-    for player, cooldown in bot.COOLDOWN_DICT.items():
-        timedelta = abs(math.floor(time.time() - cooldown))
-        if timedelta > 60*10:
-            players_to_kill.append(player)
-    print(f"[MAIN LOG] Removing inactive cooldown players: {players_to_kill}")
-    for player in players_to_kill:
-        bot.COOLDOWN_DICT.pop(player)
-
-
-async def toggle_autospin(msg: ChatMessage):
-    global auto_spin
-    if msg.user.name.lower() == "darkshoxx":
-        if msg.text.lower() == "auto":
-            if auto_spin:
-                print(f"[MAIN LOG] {msg.user.name} turned off Autospin.")
-                await msg.reply(
-                    f"{msg.user.name} has turned off Autospin!"
-                    )
-            else:
-                print(f"[MAIN LOG] {msg.user.name} turned on Autospin.")
-                await msg.reply(
-                    f"{msg.user.name} has turned on Autospin!"
-                    )
-            auto_spin = not auto_spin
-
-
-async def check_message_for_spin(bot: InheritedBot, msg: ChatMessage):
-    if (msg.text.lower() == "spin"):
-        print("received SPIN")
-        kill_inactive_players(bot)
-        if msg.user.name in bot.COOLDOWN_DICT.keys():
-            timedelta = abs(math.floor(
-                time.time() - bot.COOLDOWN_DICT[msg.user.name]
-                ))
-            if timedelta < 60:
-                print(f"[MAIN LOG] {msg.user.name} failed spin due to cooldown ({60 - timedelta}s remaining)")
-                await msg.reply(
-                    f"{msg.user.name} failed SPIN, still on " +
-                    f"cooldown for {60 - timedelta} s"
-                    )
-                spin = False
-            else:
-                sample_list = [True] + [False]*len(bot.COOLDOWN_DICT)
-                success = random.sample(sample_list, 1)[0]
-                bot.COOLDOWN_DICT[msg.user.name] = round(time.time())
-                if success:
-                    print(f"[MAIN LOG] {msg.user.name} succeeded spin roll!")
-                    spin = True
-                else:
-                    print(f"[MAIN LOG] {msg.user.name} failed spin roll.")
-                    await msg.reply(
-                        f"{msg.user.name} failed SPIN, better luck next time!"
-                        )
-                    spin = False
-        else:
-            bot.COOLDOWN_DICT[msg.user.name] = round(time.time())
-            spin = True
-        if spin:
-            print(f"[MAIN LOG] {msg.user.name} successfully redeemed spin.")
-            await msg.reply(f"{msg.user.name} Successfully redeemed SPIN")
-            send_spin()
-            await push_overlay_event({"type": "spin", "user": msg.user.name})
-            spin = False
-
-
 async def listen_for_overlay_commands(chat_bot):
     """Listens for queue actions triggered by the Web Overlay Dashboard."""
-    import aiohttp
-    import json
-
     uri = "ws://localhost:3000"
     while stop_event is not None and not stop_event.is_set():
         try:
@@ -850,25 +617,17 @@ async def run():
     stop_event = asyncio.Event()
 
     print("Bot starting in 2 seconds...")
-    print("MSG for tom scott")
     await asyncio.sleep(2)
     print(f"[MAIN LOG] Initializing Twitch client with Client ID: {client_id[:5]}...")
     twitch = await Twitch(client_id, client_secret)
     global _twitch
     _twitch = twitch
-    get_opera()
-    if BOT_ACCOUNT == "BFTD":
-        browser_name = "opera"
-    elif BOT_ACCOUNT == "SHOXX":
-        browser_name = None
-    else:
-        raise Exception("How did you even get here??? INVALID BOT ACCOUNT!")
 
     async def my_user_auth_function(twitch, user_scope):
-        print(f"[MAIN LOG] Authenticating user via browser: {browser_name}")
+        print("[MAIN LOG] Authenticating user via the default browser")
         auth = UserAuthenticator(twitch, user_scope, force_verify=False)
 
-        return await auth.authenticate(browser_name=browser_name)
+        return await auth.authenticate()
 
     helper = UserAuthenticationStorageHelper(
         twitch,
@@ -925,7 +684,6 @@ bot_thread = None
 loop = None     # the bot's event loop; set by run_bot()
 running = False
 node_process = None
-import subprocess
 
 
 def start_bot():
@@ -944,13 +702,18 @@ def stop_bot():
     print("[MAIN LOG] stop_bot() called.")
     if loop and loop.is_running() and stop_event is not None:
         print("[MAIN LOG] Signaling stop_event threadsafe...")
-        loop.call_soon_threadsafe(stop_event.set)
 
-        # Cancel all remaining pending asyncio tasks in loop
-        def _cancel_tasks():
+        # Set the stop event and cancel all remaining asyncio tasks, in one step inside the loop.
+        # As two separate calls, the bot could finish and close its loop between them, and the
+        # second call then failed with "Event loop is closed".
+        def _stop_and_cancel_tasks():
+            stop_event.set()
             for task in asyncio.all_tasks(loop):
                 task.cancel()
-        loop.call_soon_threadsafe(_cancel_tasks)
+        try:
+            loop.call_soon_threadsafe(_stop_and_cancel_tasks)
+        except RuntimeError:
+            print("[MAIN LOG] The bot's loop was already closed.")
 
     if bot_thread and bot_thread.is_alive():
         print("[MAIN LOG] Joining bot_thread with timeout=3s...")
@@ -997,7 +760,6 @@ def script_unload():
         print(f"[MAIN LOG] Terminating node process PID: {node_process.pid}")
         try:
             # Force kill the process tree on Windows to ensure node and sub-threads die
-            import subprocess
             subprocess.run(["taskkill", "/F", "/T", "/PID", str(node_process.pid)], capture_output=True)
         except Exception as e:
             print(f"[MAIN LOG ERROR] Failed to kill node process: {e}")

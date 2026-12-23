@@ -1,10 +1,9 @@
-DEMOS_PATH = r"C:\Users\Daniel\Desktop\Weekend Demos\usual Demos"
-
 from pathlib import Path
 import re
 
 from shoxx_twitch_bot.paths import DATA_DIR
 
+DEMOS_PATH = r"C:\Users\Daniel\Desktop\Weekend Demos\usual Demos"
 TARGET_FILE = str(DATA_DIR / "files.txt")
 
 

@@ -67,8 +67,9 @@ except ImportError as e:
 ENV_PATH = ENV_FILE                     # .env file containing the two variables below
 CLIENT_ID_VAR = "GOOGLE_CLIENT_ID"          # name of the variable holding the OAuth client ID
 CLIENT_SECRET_VAR = "GOOGLE_SECRET"     # name of the variable holding the OAuth client secret
-TOKEN_PATH = REPO_ROOT / "token.json"   # created on first login (contains a refresh token: keep it
-                                        # private / out of git); delete it to log in again
+# token.json is created on first login (contains a refresh token: keep it private / out of git);
+# delete it to log in again
+TOKEN_PATH = REPO_ROOT / "token.json"
 
 # --- Video settings ----------------------------------------------------------- #
 PRIVACY_STATUS = "private"       # used when there is no Discord data for the game

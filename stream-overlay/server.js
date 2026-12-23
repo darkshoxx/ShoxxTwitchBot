@@ -20,7 +20,6 @@ const express = require('express');
 const http    = require('http');
 const { WebSocketServer } = require('ws');
 const path    = require('path');
-const LABELS_FILE_PATH = path.join(__dirname, '..', 'data', 'files.txt');
 
 // obs-websocket-js v5 (npm install obs-websocket-js)
 let OBSWebSocket;
@@ -285,7 +284,6 @@ app.post('/toggle/:source', async (req, res) => {
 
 app.get('/layout', (_req, res) => res.json(layout));
 
-const fsQueue = require('fs');
 const QUEUE_FILE_PATH = path.join(__dirname, '..', 'data', 'current-queue.json');
 
 // ── Queue Endpoints (Delegated Controller Model) ───────────

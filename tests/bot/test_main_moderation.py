@@ -1,4 +1,4 @@
-"""main.py: spotting spam bots, the ban countdown, and deleting messages with banned terms."""
+"""main.py: spotting spam bots, and the ban countdown."""
 import pytest
 
 from shoxx_twitch_bot.bot import main
@@ -138,55 +138,3 @@ def test_fancy_unicode_first_message_is_a_violation(no_sleep):
     msg = FakeMessage(FANCY, user="fancy", first=True, user_id="u-9")
     assert run(main.check_message_for_violations(bot, msg)) is True
     assert [ban[2] for ban in bot.twitch.bans] == ["u-9"]
-
-
-# ── banned terms ──────────────────────────────────────────────────────────────
-@pytest.mark.critical
-def test_message_with_a_banned_term_is_deleted():
-    bot = FakeBot()
-    run(main.check_message_for_banned_terms(bot, FakeMessage("you are a badword person", msg_id="m-5")))
-    assert bot.twitch.deleted_messages == [("broadcaster-1", "moderator-1", "m-5")]
-
-
-def test_message_without_banned_terms_is_kept():
-    bot = FakeBot()
-    run(main.check_message_for_banned_terms(bot, FakeMessage("you are a nice person")))
-    assert bot.twitch.deleted_messages == []
-
-
-@pytest.mark.parametrize("text", ["Badword", "BADWORD", "badword!", "(badword)", "a 'Worse.' thing"])
-def test_banned_term_ignores_capitals_and_punctuation_around_the_word(text):
-    bot = FakeBot()
-    run(main.check_message_for_banned_terms(bot, FakeMessage(text, msg_id="m-1")))
-    assert [deleted[2] for deleted in bot.twitch.deleted_messages] == ["m-1"]
-
-
-@pytest.mark.parametrize("text", ["badwords", "notbadword", "bad word", "bad-word"])
-def test_banned_term_does_not_match_inside_a_word(text):
-    bot = FakeBot()
-    run(main.check_message_for_banned_terms(bot, FakeMessage(text)))
-    assert bot.twitch.deleted_messages == []
-
-
-def test_banned_term_with_its_own_punctuation_and_capitals(isolated):
-    isolated.banfile.write_text("B@d!\n  spaced  \n", encoding="utf-8")
-    bot = FakeBot()
-    run(main.check_message_for_banned_terms(bot, FakeMessage("that is b@d!", msg_id="m-1")))
-    run(main.check_message_for_banned_terms(bot, FakeMessage("so spaced out", msg_id="m-2")))
-    assert [deleted[2] for deleted in bot.twitch.deleted_messages] == ["m-1", "m-2"]
-
-
-def test_empty_lines_in_the_banned_terms_file_are_ignored(isolated):
-    """Was known bug KB06: a line break at the end of the file made "" a banned term, and
-    every message with two spaces in a row was deleted."""
-    isolated.banfile.write_text("badword\n\n   \n", encoding="utf-8")
-    bot = FakeBot()
-    run(main.check_message_for_banned_terms(bot, FakeMessage("hello  world ,  ok")))
-    assert bot.twitch.deleted_messages == []
-
-
-def test_message_with_two_banned_terms_is_deleted_once():
-    """Was known bug KB07: one delete request per banned word."""
-    bot = FakeBot()
-    run(main.check_message_for_banned_terms(bot, FakeMessage("badword worse", msg_id="m-1")))
-    assert [deleted[2] for deleted in bot.twitch.deleted_messages] == ["m-1"]

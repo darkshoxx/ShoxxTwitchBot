@@ -9,8 +9,7 @@ stream-overlay/public/assets/videos/
 # Google login of upload_playtests. The second line is its place before version 1.1.1.
 /token.json
 demo_tools/token.json
-# Data written while the programs run. banned-terms.txt, bingo-labels.txt and
-# data/example/ are tracked.
+# Data written while the programs run. bingo-labels.txt and data/example/ are tracked.
 data/done.txt
 data/current-queue.json
 data/files.txt

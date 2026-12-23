@@ -81,14 +81,11 @@ Create a file named `.env` in the repo root. It holds secrets and is ignored by 
 | `CLIENT_ID_SHOXX`, `CLIENT_SECRET_SHOXX` | client ID and secret of the Twitch application | bot |
 | `BROADCASTER_ID` | Twitch user ID of the channel | bot |
 | `OBS_PW` | password of the OBS WebSocket server | bot, overlay server |
-| `OPERA_PATH` | full path of the browser the bot opens links in | bot |
 | `OVERLAY_KEY` | a long random text; lets other devices reach the bingo pages (see below) | overlay server |
 | `DISCORD_TOKEN` | token of the Discord bot | `discord_scraper` |
 | `GUILD_ID` | ID of the Discord server | `discord_scraper` |
 | `DISCORD_USER_ID` | your own Discord user ID; only your reactions mark messages | `discord_scraper` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_SECRET` | client ID and secret of a Google OAuth client of type "Desktop app" | `upload_playtests` |
-
-A second bot account can be set with `CLIENT_ID_BFTD`, `CLIENT_SECRET_BFTD` and `MODERATOR_ID`; which account is used is the constant `BOT_ACCOUNT` in `bot/main.py`.
 
 The Google login of `upload_playtests` is kept in `token.json` in the repo root.
 
@@ -151,7 +148,6 @@ Everything is in `data/`. `data/example/` shows the format of each file.
 
 | File | Who writes it | Kept in version control |
 |---|---|---|
-| `banned-terms.txt` | you, by hand: one banned word per line; capitals and empty lines do not matter | yes |
 | `bingo-labels.txt` | `sync_bingo_labels` (the previous version is kept as `.bak`) | yes |
 | `files.txt` | `files_writer` | no |
 | `current-queue.json` | the bot: the demo queue as it is now | no |
@@ -164,7 +160,7 @@ The video clips are in `stream-overlay/public/assets/videos/` and are not kept i
 
 ```
 conda activate TwitchBot
-python -m pytest                     # 531 Python tests
+python -m pytest                     # 516 Python tests
 
 cd stream-overlay
 npm test                             # 45 tests of the server's access rules
@@ -176,10 +172,10 @@ Coverage: `python -m coverage run -m pytest`, then `python -m coverage report`.
 
 ## Known limits
 
-- Windows only: the bot uses Windows interfaces to find and switch windows.
+- Windows only: the bot uses Windows interfaces to start programs and, for the wheel, to find and switch windows.
+- The wheel (the chat command "spin") is in `bot/wheel.py`, apart from the rest of the bot. The wheel program itself is a separate project and has not been used for years; without it, a "spin" is answered in chat and nothing spins. Autospin is paused.
 - Fixed paths on the streaming PC are written into the code: the demo shortcut folder on the Desktop (`bot/demo_queue.py`, `tools/files_writer.py`), the video folders on drive D: (`tools/playtest_editor.py`, `tools/playtest_paths.py`), and a file of the separate project Alt-Tab-Randomizer (`bot/main.py`).
 - The overlay server speaks plain HTTP. Use it on the home network only.
-- The banned-terms check exists in `bot/main.py` and is tested, but the bot does not call it for chat messages at the moment, so `banned-terms.txt` has no effect.
 - The overlay server's `/set` route (forcing a layout element on or off) is switched off; its code is kept in `server.js`, marked as stale.
 
 ## More

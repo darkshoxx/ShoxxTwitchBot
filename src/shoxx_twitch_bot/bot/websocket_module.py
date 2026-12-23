@@ -70,16 +70,6 @@ POKE_ANS_WAIT = 5
 VIDEO_PAD_SECONDS = 1.0       # extra time after the video: load delay + fade-out
 MAX_VIDEO_SECONDS = 180       # safety cap so a broken/huge file can't block the queue forever
 FALLBACK_VIDEO_SECONDS = 30   # used when neither the file nor the caller gives a length
-# _SLEEP = {
-#     "oot":     10,
-#     "loom":    10,
-#     "shiv":    10,
-#     "myst":    10,
-#     "poke":    30,
-#     "where":   5,
-#     "what":    5,
-#     "welcome": 5,
-# }
 
 _video_queue: asyncio.Queue = None
 _consumer_task: asyncio.Task = None
@@ -194,31 +184,6 @@ async def play_video(src: str, duration=None):
     duration is only a fallback; the real length of the file is used when it can be read."""
     print(f"[WS LOG] play_video called with src='{src}', duration={duration}")
     _enqueue_payload({"type": "video", "src": src, "duration": duration})
-
-# async def play_oot(sequence: str):
-#     path = OOT_SONG_DICT.get(sequence)
-#     if path:
-#         await play_video(f"/assets/videos/{path}", _SLEEP["oot"])
-
-# async def play_loom(sequence: str):
-#     path = LOOM_SONG_DICT.get(sequence)
-#     if path:
-#         await play_video(f"/assets/videos/{path}", _SLEEP["loom"])
-
-# async def play_shiv(sequence: str):
-#     path = SHIV_SONG_DICT.get(sequence)
-#     if path:
-#         await play_video(f"/assets/videos/{path}", _SLEEP["shiv"])
-
-# async def play_myst(sequence: str):
-#     path = MYST_SONG_DICT.get(sequence)
-#     if path:
-#         await play_video(f"/assets/videos/{path}", _SLEEP["myst"])
-
-# async def play_pokemon(kind: str):
-#     path = POKE_VID_DICT.get(kind)
-#     if path:
-#         await play_video(f"/assets/videos/{path}", _SLEEP["poke"])
 
 
 async def toggle_webcam_active():

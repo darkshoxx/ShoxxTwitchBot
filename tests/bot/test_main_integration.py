@@ -500,7 +500,6 @@ def test_run_starts_everything_and_cleans_up_when_stopped(isolated, no_sleep, mo
     monkeypatch.setattr(main, "Twitch", fake_twitch_login)
     monkeypatch.setattr(main, "UserAuthenticationStorageHelper", FakeAuthHelper)
     monkeypatch.setattr(main, "InheritedBot", FakeChat)
-    monkeypatch.setattr(main, "get_opera", lambda: None)
     monkeypatch.setattr(main, "IN_OBS", True)
     # the bot stops as soon as its command listener has connected to the overlay server
     isolated.http.on_ws_connect = lambda: main.stop_event.set()
@@ -537,7 +536,6 @@ def test_run_outside_obs_waits_for_the_enter_key(isolated, no_sleep, monkeypatch
     monkeypatch.setattr(main, "Twitch", fake_twitch_login)
     monkeypatch.setattr(main, "UserAuthenticationStorageHelper", FakeAuthHelper)
     monkeypatch.setattr(main, "InheritedBot", FakeChat)
-    monkeypatch.setattr(main, "get_opera", lambda: None)
     monkeypatch.setattr(main, "IN_OBS", False)
     monkeypatch.setattr("builtins.input", lambda prompt: prompts.append(prompt) or "")
     # end the command listener at its first connection, otherwise it would reconnect forever
@@ -596,6 +594,23 @@ def test_stop_bot_stops_a_running_bot(monkeypatch):
     assert started.wait(timeout=5)
     main.stop_bot()
     assert not main.bot_thread.is_alive()
+
+
+def test_stop_bot_survives_a_loop_that_closes_at_the_same_moment(monkeypatch, capsys):
+    """The bot can finish on its own between stop_bot()'s check and its call into the loop.
+    The call then fails with "Event loop is closed"; that used to end stop_bot() with an error."""
+    class ClosingLoop:
+        def is_running(self):
+            return True
+
+        def call_soon_threadsafe(self, callback):
+            raise RuntimeError("Event loop is closed")
+
+    monkeypatch.setattr(main, "loop", ClosingLoop())
+    monkeypatch.setattr(main, "stop_event", object())
+    monkeypatch.setattr(main, "bot_thread", None)
+    main.stop_bot()                              # returns quietly
+    assert "already closed" in capsys.readouterr().out
 
 
 def test_stop_bot_before_the_bot_ever_ran_does_nothing(monkeypatch):

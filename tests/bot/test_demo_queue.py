@@ -194,13 +194,6 @@ def test_open_and_close_survive_a_server_that_is_down(isolated):
     assert run(dq.cmd_close()) == "Queue is now closed."
 
 
-def test_log_posts_a_log_event(isolated):
-    run(dq._log("hello"))
-    assert isolated.http.events() == [{"type": "log", "message": "hello"}]
-    isolated.http.fail = True
-    run(dq._log("still fine"))          # must not raise
-
-
 # ── !enter and !leave ─────────────────────────────────────────────────────────
 def test_enter_is_refused_while_the_queue_is_closed(isolated):
     msg = FakeMessage("!enter", user="alice")
@@ -345,13 +338,6 @@ def test_without_a_twitch_connection_nothing_is_changed():
     assert run(dq._set_twitch_category(None, "b-1", "Game")) == "Category target: 'Game'"
     assert run(dq._set_twitch_category(FakeTwitch(), None, "Game")) == "Category target: 'Game'"
     assert run(dq._apply_category(None, "b-1", FakeCategory("1", "Game"))) == "Category set to 'Game'."
-    run(dq._apply_category_by_id(None, "b-1", "1"))      # must not raise
-
-
-def test_apply_category_by_id():
-    twitch = FakeTwitch()
-    run(dq._apply_category_by_id(twitch, "b-1", "99"))
-    assert twitch.category_changes == [("b-1", "99")]
 
 
 @pytest.mark.critical

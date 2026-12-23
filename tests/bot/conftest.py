@@ -32,6 +32,7 @@ try:
     from shoxx_twitch_bot.bot import pokemon
     from shoxx_twitch_bot.bot import websocket_module
     from shoxx_twitch_bot.bot import main
+    from shoxx_twitch_bot.bot import wheel
 finally:
     builtins.open = _real_open
 
@@ -48,9 +49,6 @@ def isolated(tmp_path, monkeypatch, no_outside_world):
     monkeypatch.setattr(demo_queue, "DEMOS_PATH", demos)
     monkeypatch.setattr(main, "POKE_LOG", str(tmp_path / "pokelog.txt"))
     monkeypatch.setattr(main, "INTERFACE", str(tmp_path / "interface.txt"))
-    banfile = tmp_path / "banned-terms.txt"
-    banfile.write_text("badword\nworse", encoding="utf-8")
-    monkeypatch.setattr(main, "BANFILE", str(banfile))
     monkeypatch.setattr(pokemon, "OUTPUT_QUESTION", str(tmp_path / "question.mp4"))
     monkeypatch.setattr(pokemon, "OUTPUT_ANSWER", str(tmp_path / "answer.mp4"))
     videos = tmp_path / "videos"
@@ -61,7 +59,7 @@ def isolated(tmp_path, monkeypatch, no_outside_world):
     monkeypatch.setattr(demo_queue, "_queue", [])
     monkeypatch.setattr(demo_queue, "_fuzzy_pending", None)
     monkeypatch.setattr(main, "ABORT", False)
-    monkeypatch.setattr(main, "auto_spin", False)
+    monkeypatch.setattr(wheel, "auto_spin", False)
     monkeypatch.setattr(main, "_twitch", None)
     monkeypatch.setattr(main, "BROADCASTER_ID", "broadcaster-1")
     monkeypatch.setattr(main, "MODERATOR_ID", "moderator-1")
@@ -80,7 +78,7 @@ def isolated(tmp_path, monkeypatch, no_outside_world):
     monkeypatch.setattr(aiohttp, "ClientSession", http.session_class())
 
     sock = FakeSocketModule()
-    monkeypatch.setattr(main, "socket", sock)
+    monkeypatch.setattr(wheel, "socket", sock)
 
     opened_urls = []
     import webbrowser
@@ -96,7 +94,7 @@ def isolated(tmp_path, monkeypatch, no_outside_world):
 
     return types.SimpleNamespace(
         tmp=tmp_path, http=http, socket=sock, opened_urls=opened_urls,
-        started_files=started_files, obs=obs, banfile=banfile, demos=demos, videos=videos,
+        started_files=started_files, obs=obs, demos=demos, videos=videos,
     )
 
 

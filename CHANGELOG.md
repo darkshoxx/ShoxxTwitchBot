@@ -3,6 +3,29 @@
 All notable changes to this project are listed here, newest first.
 The version number lives in `pyproject.toml`. The `package.json` files in `stream-overlay/` and `stream-overlay/render-tools/transitions/` follow it.
 
+## 1.2.0 - 2026-12-23
+
+Result of code review task 9 (best practice): unused code removed, the wheel in its own module, imports tidied. What the bot and the server do is unchanged.
+
+### Changed
+
+- The wheel ("spin", autospin, the wheel program's socket and window) moved from `bot/main.py` into the new `bot/wheel.py`, so it can be used on its own. The bot still calls it as before.
+- The bot uses one Twitch account. `MODERATOR_ID` is always the broadcaster's ID.
+- Imports are at the top of the files and grouped; no import is repeated. flake8 reports nothing any more (10 findings before).
+- Small cleanups without a change in behaviour: one loop instead of four branches for the song videos, one range check for the ASCII filter values, one helper for the two queue requests to the overlay server.
+- The queue file is read once at start, not twice.
+
+### Fixed
+
+- Stopping the bot could fail with "Event loop is closed" if the bot finished at the same moment. Seen as a test that failed about once in 200 runs.
+
+### Removed
+
+- The banned-terms check, which was never called, with `data/banned-terms.txt` and its example.
+- `bot/websocket_module_SLOBS.py`, the unused variant for Streamlabs.
+- The second bot account "BFTD" and the Opera browser registration that belonged to it. The settings `CLIENT_ID_BFTD`, `CLIENT_SECRET_BFTD`, `MODERATOR_ID` and `OPERA_PATH` in `.env` are no longer read.
+- Unused names and commented-out code in `main.py`, `demo_queue.py`, `websocket_module.py`, `pokemon.py` and `server.js`.
+
 ## 1.1.3 - 2026-12-23
 
 Result of code review task 8 (bugs). The 12 known bugs are fixed; their tests now check the right behaviour and sit with the normal tests.

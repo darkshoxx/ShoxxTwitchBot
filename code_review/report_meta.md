@@ -169,6 +169,19 @@ The repo is the automation stack for the darkshoxx Twitch stream. It has three p
 - **Left to the user:** the live check in OBS, one open decision (banned terms), commit, push, tag `1.1.3`. The checklist is at the end of `8.md`.
 - **Left open:** `check_message_for_banned_terms` is never called, so the banned-terms file has no effect; the user decides whether to switch it on. `discord_scraper --csv --all` stays as it is (user's decision). The bot was not started by the reviewer.
 
+### Task 9: Best practice
+
+- **Report:** `9.md`.
+- **2026-12-23, part 1:** done. 15 entries: 8 on things nothing uses (the banned-terms feature, the unused Streamlabs module, the second bot account, unused names, commented-out code), 3 on imports and the 10 remaining lint findings, 2 on small repeats, 2 listed without a proposed change. Nothing was changed. The tools and `server.js` were not read again in full.
+- **2026-12-23, part 2:** done. Everything accepted. The second bot account is no longer connected to the bot. The wheel is not removed: the user asked for it to be decoupled so that it can be revived.
+- **2026-12-23, part 3:** done. Removed: the banned-terms feature with its data files, the Streamlabs module, the second bot account, unused names and commented-out code. New: `bot/wheel.py` with everything about the wheel, and `tests/bot/test_wheel.py`. Imports tidied, small repeats cleaned up. Details are in `9.md` under "Part 3 record".
+  - Closing steps: all tests run and passing (516 Python tests, 99% line coverage, 45 server tests). README updated. Version bumped in the second digit.
+  - One fix outside the agreed report: a race in `stop_bot()` that made one test fail about once in 200 runs ("Event loop is closed"). See `9.md`, "Deviations". Changelog entry added.
+  - flake8 findings: 0, down from 10.
+- **Version before and after:** 1.1.3 before, 1.2.0 after. The user reported that 1.1.3 is tagged.
+- **Left to the user:** four `.env` lines that can go, the live check in OBS, commit, push, tag `1.2.0`. The checklist is at the end of `9.md`.
+- **Left open:** the bot has not been started since the change to the login and start-up code.
+
 ### Open point on version tags (2026-12-22)
 
 The user reported that the version number in `pyproject.toml` and the tags do not line up for one commit: the reviewer had already bumped the number to 1.0.2 for task 3 before the commit for 1.0.1 was made and tagged. The exact state of the tags has not been seen by the reviewer. From now on a task's part 3 starts only after the user has confirmed that the previous version is committed and tagged (added to the procedure).
@@ -197,21 +210,18 @@ Task 7 renamed files after task 6 moved them: `data/current-queue.json`, `data/b
 
 ### For task 8 (bugs)
 
-All items were picked up in `8.md`. Still open after task 8, waiting for the user:
-
-- `check_message_for_banned_terms` in `main.py` is never called, so `data/banned-terms.txt` has no effect. Switch it on in `on_message`, or leave it? (From task 8)
+All items were picked up in `8.md`. The user reported that 1.1.3 is tagged.
 
 ### For task 9 (best practice)
 
-- The stale `/set` route in `stream-overlay/server.js` is commented out together with `setOBSSceneVisible` and the table `OBS_SCENES`; the user wants to keep it for a later revival. Autospin in `main.py` is paused on purpose. Neither is dead code to remove. (From task 8)
-- `files_writer.py` no longer runs on import and `discord_scraper.py` no longer fails on import (task 8); the other import-time work in the item below remains. (From task 8)
-- Unused names found in task 7: `dex = 22` at module level in `pokemon.py`, and `fsQueue` in `server.js`, a second load of `fs` that nothing uses. (From task 7)
-- The module name `websocket_module_SLOBS.py` has capitals; it is renamed or removed together with the decision on the file. (From task 7)
+All items were picked up in `9.md`. Passed on from there:
 
-- Lint findings left in task 2 because they need the code to run: 2 imports that look unused, 1 repeated import, 1 unused variable, 1 f-string with nothing to fill in, 4 imports not at the top of the file. The places are listed in `2.md`, entry 2.9. (From task 2)
-- `websocket_module_SLOBS.py` appears to be unused, and `main.py` and `websocket_module.py` contain blocks of commented-out code. (From the orientation scan)
-- Fixed paths that tie the code to one machine: `main.py` line 120 (into the repo `Alt-Tab-Randomizer`), the demo folder on the Desktop in `demo_queue.py` and `demo_tools/files_writer.py`, and five paths on drive D: in `demo_tools/playtest_editor.py` and `playtest_paths.py`. See `6.md`, entry 6.8. (From task 6)
-- Several modules do work when they are imported: the queue file is read and rewritten, `.env` is loaded, and `demo_tools/discord_scraper.py` fails to import without two environment values. See `5.md`, entry 5.7. (From task 5)
+- Task 10: `datetime.utcnow()` in `demo_queue.py` is deprecated from Python 3.12.
+- Task 11 or 14: fixed paths that tie the code to one machine (the `Alt-Tab-Randomizer` file in `main.py`, the demo folder on the Desktop in `demo_queue.py` and `files_writer.py`, drive D: in the playtest tools). They contain a Windows user name. A setting in `.env` would be the usual way.
+- Task 13: about 400 `print` calls serve as the log; `except Exception: pass` around the calls to the overlay server in `demo_queue.py` hides errors.
+- Task 14: type hints and docstrings are patchy.
+- Not for removal in any task: the stale `/set` route in `server.js` (with `OBS_SCENES` and the commented-out `setOBSSceneVisible`), autospin and the whole of `bot/wheel.py`. The user wants to keep them for a revival.
+- Work at import remains: `main.py` loads `.env` and reads the client secrets, `demo_queue.py` loads the queue file. Not proposed for a change, because it would alter the start-up order.
 
 ### For task 10 (history, branches, vulnerable versions)
 

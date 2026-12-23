@@ -33,8 +33,6 @@ POKETYPES = [
     "shadow"
 ]
 
-dex = 22
-
 
 async def get_pokemon_type_list(poke_type: str):
     """Fetches list of Dex IDs for a given type in a single fast HTTP call."""
