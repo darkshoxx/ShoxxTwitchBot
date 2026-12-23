@@ -187,7 +187,12 @@ The repo is the automation stack for the darkshoxx Twitch stream. It has three p
 
 - **Report:** `10.md`.
 - **2026-12-23, part 1:** done as far as the reviewer can go. 7 entries. The reviewer's own pass covered the versions: 123 installed Python packages checked against the OSV database, `npm audit` in the three Node folders. History and branches cannot be seen by the reviewer; the report gives the commands for the user (a second `gitleaks` run, a branch listing). Nothing was changed.
-- **Part 2:** waiting for the user: the two outputs and eight decisions at the end of `10.md`, and the confirmation that 1.2.1 is committed and tagged.
+- **2026-12-23, part 2:** done. The user's second history scan covered all branches: 60 commits, no leaks; the condition left open in task 1 is closed and no history rewrite is needed. Only two branches exist, `main` and `DX/Server`; nothing is unmerged. Viewer names stay in the history. Python stays at 3.10 for now. Entry 10.7 (allowed host names) is still under discussion.
+- **2026-12-23, part 3:** done. `aiohttp`, `pillow` and `python-dotenv` updated in `pyproject.toml` and the environment; four packages that come in with others upgraded in the environment. The Node fixes were run by the user (`npm audit fix`, with `--force` in the two render tools).
+  - Closing steps: all tests run and passing (517 Python tests, 99% line coverage, 45 server tests). Version bumped in the third digit. Changelog entry added. README unchanged (nothing about set-up or use changed).
+- **Version before and after:** 1.2.1 before, 1.2.2 after. The user reported 1.2.1 as the current tag; the branch listing shows it on the last commit.
+- **Left to the user:** restart OBS and remove three left-over folders in the environment, upgrade `pip`, `setuptools`, `wheel`, the live check, one test render, commit, push, tag `1.2.2`, and the merge into `main` when wanted. The list is at the end of `10.md`.
+- **Left open:** `pillow` 12.3.0 keeps 63 known findings (5 critical) that only 13.0.0 closes, which needs a newer Python; Python 3.10 is past its end of life; 2 moderate findings in `nodemon`; entry 10.7.
 
 ### Open point on version tags (2026-12-22)
 

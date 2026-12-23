@@ -1,0 +1,29 @@
+Output of three branch commands, run by the user on 2026-12-23 and pasted to the reviewer (entry 10.2).
+
+> git branch -a -vv
+* DX/Server                69b28e4 [origin/DX/Server] Review Task 9 addon
+  main                     f9aa1f3 [origin/main] long time no commit
+  remotes/origin/DX/Server 69b28e4 Review Task 9 addon
+  remotes/origin/HEAD      -> origin/main
+  remotes/origin/main      f9aa1f3 long time no commit
+
+> git branch -a --no-merged DX/Server
+(no output)
+
+> git log --oneline --graph --decorate -15 main DX/Server
+* 69b28e4 (HEAD -> DX/Server, tag: 1.2.1, origin/DX/Server) Review Task 9 addon
+* 4e5ae6e (tag: 1.2.0) Review Task 9: Best Practice
+* 13c833c (tag: 1.1.3) Review Task 8: Fix Bugs
+* edfbad0 (tag: 1.1.2) Review Task 7: Strict Names
+* 64f4c11 (tag: 1.1.1) Review Task 6: Project Structure
+* 16dd097 (tag: 1.1.0) Review Task 5 (4 omitted): Testing with coverage: 97%
+* def455f (tag: 1.0.2) Review Task 3: Versioning
+* 3a2ffdd (tag: 1.0.1) Review Task 2: Linting
+* 501ff3b (tag: 1.0.0) Review part 1: Secrets, Versions and Security part 1
+* cff0f48 (tag: review-baseline) updated gitignore, initiationg code review
+* b4988cd claude code setup
+* 59847f7 replay working
+
+History scan of the same day (entry 10.1), from the same paste:
+gitleaks git --log-opts="--all" --redact --report-format json --report-path code_review/10_history_scan.json
+60 commits scanned. scanned ~1442078 bytes (1.44 MB). no leaks found

@@ -3,6 +3,22 @@
 All notable changes to this project are listed here, newest first.
 The version number lives in `pyproject.toml`. The `package.json` files in `stream-overlay/` and `stream-overlay/render-tools/transitions/` follow it.
 
+## 1.2.2 - 2026-12-23
+
+Result of code review task 10 (history, branches, vulnerable versions). Package versions only; no code changed.
+
+### Security
+
+- Python: `aiohttp` 3.10.5 → 3.14.5, `pillow` 10.4.0 → 12.3.0, `python-dotenv` 1.0.1 → 1.2.4. These close the known vulnerabilities of `aiohttp` and `python-dotenv`, and part of those of `pillow`.
+- Overlay server: `npm audit fix` (`ws`, `express`, `body-parser`, `qs` and others, in `package-lock.json`).
+- Render tools: `puppeteer` 26 in `transitions`, 25 in `intro-gen`.
+- The history was scanned again for secrets (60 commits, all branches): none found.
+
+### Known limits
+
+- `pillow` 12.3.0 still has known vulnerabilities that are fixed only in 13.0.0, which needs a newer Python than 3.10.
+- Two moderate findings remain in `nodemon`, the development helper of the overlay server.
+
 ## 1.2.1 - 2026-12-23
 
 Addition to code review task 9. What the bot does is unchanged.

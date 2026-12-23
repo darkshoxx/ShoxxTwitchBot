@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ShoxxTwitchBot"
-version = "1.2.1"
+version = "1.2.2"
 description = "Twitch Chat Bot with bespoke Modules for fun"
 readme = "README.md"
 authors = [{ name = "darkshoxx" }]
@@ -23,11 +23,11 @@ classifiers = [
 # WhoDisPokemon is not listed here. It is the git submodule in external/WhoDisPokemon
 # and is installed from there: pip install -e external/WhoDisPokemon
 dependencies = [
-    "aiohttp==3.10.5",
+    "aiohttp==3.14.5",
     "decancer_py==0.4.1",
     "obs-websocket-py==1.0",
     "opencv-python==4.10.0.84",
-    "python-dotenv==1.0.1",
+    "python-dotenv==1.2.4",
     "pywin32==306; sys_platform == 'win32'",
     # 2.33 or later is required by the Google client below.
     "requests==2.34.2",
@@ -37,7 +37,7 @@ dependencies = [
     "Unidecode==1.3.8",
     # Needed by WhoDisPokemon, which does not declare its own dependencies yet.
     "ffmpeg-python==0.2.0",
-    "pillow==10.4.0",
+    "pillow==12.3.0",
     "pydub==0.25.1",
     # Only the tools use these.
     "discord.py==2.7.1",
