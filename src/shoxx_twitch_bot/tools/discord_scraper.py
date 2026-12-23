@@ -46,9 +46,23 @@ from shoxx_twitch_bot.tools.playtest_paths import DATA_PATH, RAW_THUMBS_DIR, THU
 ENV_PATH = ENV_FILE
 TOKEN_VAR = "DISCORD_TOKEN"
 load_dotenv(ENV_PATH)
-GUILD_ID = int(os.getenv("GUILD_ID"))                # right-click the server icon -> Copy Server ID (needs Developer Mode)
+
+
+def _id_from_env(name: str):
+    """A numeric ID from .env. None if it is missing; the raw text if it is not a number.
+    main() checks the result and explains what to do, so importing this file never fails."""
+    raw = (os.getenv(name) or "").strip()
+    if not raw:
+        return None
+    try:
+        return int(raw)
+    except ValueError:
+        return raw
+
+
+GUILD_ID = _id_from_env("GUILD_ID")                # right-click the server icon -> Copy Server ID (needs Developer Mode)
 FORUM_CHANNEL_NAME = "first-submissions"   # matched case-insensitively, as part of the channel name
-MY_USER_ID = int(os.getenv("DISCORD_USER_ID"))              # your own user ID: only YOUR reactions mark messages
+MY_USER_ID = _id_from_env("DISCORD_USER_ID")       # your own user ID: only YOUR reactions mark messages
 REQUIRED_ROLE = "Submitted - Feedback Received"   # the author should have this role (only a warning if not)
 
 # Reactions by YOU that mark messages inside a post.
@@ -544,11 +558,11 @@ def main() -> int:
     if not token:
         print(f"{TOKEN_VAR} not found in {ENV_PATH} or the environment.")
         return 1
-    if not (isinstance(GUILD_ID, int) and isinstance(MY_USER_ID, int)):
-        print("GUILD_ID and MY_USER_ID must be plain numbers without quotes, e.g. GUILD_ID = 123456789012345678")
-        return 1
     if not GUILD_ID or not MY_USER_ID:
-        print("Fill in GUILD_ID and MY_USER_ID at the top of this file (right-click -> Copy ID, Developer Mode on).")
+        print(f"Set GUILD_ID and DISCORD_USER_ID in {ENV_PATH} (in Discord: right-click -> Copy ID, Developer Mode on).")
+        return 1
+    if not (isinstance(GUILD_ID, int) and isinstance(MY_USER_ID, int)):
+        print("GUILD_ID and DISCORD_USER_ID must be plain numbers without quotes, e.g. GUILD_ID=123456789012345678")
         return 1
 
     jobs = build_jobs(args)

@@ -1,6 +1,6 @@
 """tools/playtest_paths.py (matching games to scraped data) and tools/files_writer.py."""
+import ast
 import importlib
-import sys
 from pathlib import Path
 
 import pytest
@@ -63,13 +63,21 @@ def test_empty_data_file():
 
 # ── files_writer ──────────────────────────────────────────────────────────────
 @pytest.fixture
-def files_writer(monkeypatch):
-    """files_writer.py runs on the real demo folder the moment it is imported. For the import
-    only, every folder is made to look missing, so it stops before reading or writing anything."""
-    with monkeypatch.context() as during_import:
-        if "shoxx_twitch_bot.tools.files_writer" not in sys.modules:
-            during_import.setattr(Path, "exists", lambda self: False)
-        return importlib.import_module("shoxx_twitch_bot.tools.files_writer")
+def files_writer():
+    from shoxx_twitch_bot.tools import files_writer
+    return files_writer
+
+
+def test_importing_files_writer_does_nothing(files_writer, capsys):
+    """Was known bug KB12: the file ran on the real demo folder the moment it was imported,
+    and rewrote the real files.txt. Now it only runs when started as a program."""
+    capsys.readouterr()
+    importlib.reload(files_writer)               # runs the file's top level again
+    assert capsys.readouterr().out == ""         # no "Scanning folder ...": nothing was processed
+
+    tree = ast.parse(Path(files_writer.__file__).read_text(encoding="utf-8"))
+    top_level_calls = [node for node in tree.body if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call)]
+    assert top_level_calls == []
 
 
 def test_demo_files_become_labels(files_writer, tmp_path):

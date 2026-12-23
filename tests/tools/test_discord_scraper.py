@@ -458,8 +458,11 @@ def test_main_with_nothing_to_do(argv, client, workspace, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize("guild_id, user_id, message", [
-    ("111", 222, "must be plain numbers"),
-    (0, 222, "Fill in GUILD_ID and MY_USER_ID"),
+    ("abc", 222, "must be plain numbers"),
+    (111, "x1", "must be plain numbers"),
+    (0, 222, "Set GUILD_ID and DISCORD_USER_ID in"),
+    (None, 222, "Set GUILD_ID and DISCORD_USER_ID in"),
+    (111, None, "Set GUILD_ID and DISCORD_USER_ID in"),
 ])
 def test_main_checks_the_two_ids(argv, client, monkeypatch, capsys, guild_id, user_id, message):
     monkeypatch.setenv("DISCORD_TOKEN", "made-up-token")
@@ -468,6 +471,17 @@ def test_main_checks_the_two_ids(argv, client, monkeypatch, capsys, guild_id, us
     argv("Game", "Studio")
     assert ds.main() == 1
     assert message in capsys.readouterr().out
+    assert client.started == []
+
+
+@pytest.mark.parametrize("raw, expected", [("123", 123), (" 123 ", 123), ("", None), (None, None), ("12a", "12a")])
+def test_ids_are_read_from_the_environment_without_failing(monkeypatch, raw, expected):
+    """A missing or wrong value must not stop the file from being imported; main() reports it."""
+    if raw is None:
+        monkeypatch.delenv("SOME_ID", raising=False)
+    else:
+        monkeypatch.setenv("SOME_ID", raw)
+    assert ds._id_from_env("SOME_ID") == expected
 
 
 # ── the bot itself ────────────────────────────────────────────────────────────

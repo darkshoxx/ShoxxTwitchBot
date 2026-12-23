@@ -3,6 +3,30 @@
 All notable changes to this project are listed here, newest first.
 The version number lives in `pyproject.toml`. The `package.json` files in `stream-overlay/` and `stream-overlay/render-tools/transitions/` follow it.
 
+## 1.1.3 - 2026-12-23
+
+Result of code review task 8 (bugs). The 12 known bugs are fixed; their tests now check the right behaviour and sit with the normal tests.
+
+### Fixed
+
+- Pokémon: the last number of a range can now be picked, number 1025 can be asked for, and "pokemon gen0" or a type without results gives a random Pokémon instead of stopping the handling of the message.
+- Spam that starts with the channel name ("@darkshoxx, ..." or "darkshoxx ...") is detected.
+- A message with "tom" and "scott" plays one clip, not two.
+- An empty chat message no longer stops the queue handler.
+- A queue file with valid JSON that is not a queue no longer stops the bot at start; the queue starts empty.
+- `stop_bot()` before the bot ever ran does nothing instead of failing. Stopping a running bot no longer leaves an unhandled error in its thread.
+- `files_writer.py` only runs when started as a program, not when imported.
+- `discord_scraper` can be imported and shows its help without `GUILD_ID` and `DISCORD_USER_ID`; if they are missing or not numbers it says so, and names `.env` as the place to set them.
+- Banned terms: an empty line in the file no longer matches every message with a double space, and a message with two banned terms is deleted once.
+
+### Changed
+
+- **`!enter` works differently.** `!enter` puts the viewer into the queue under their own name, and the answer says how to name the game: `!enter <game name>`. That command names the viewer's submission that has no name yet; typed without an earlier `!enter` it makes a submission with the name at once. The bot no longer takes the viewer's next chat message as the game name, and no longer waits 60 seconds for it.
+- Banned terms are matched without regard to capitals and to punctuation around a word ("Badword!" matches `badword`). They still do not match inside longer words.
+- If one of the bot's message checks fails, the failure is printed and the remaining checks still run for that message.
+- The overlay server's route `POST /set/:source/:value` is switched off and marked as stale. It called a function that no longer exists, and a single request ended the server.
+- README: the set-up now includes creating the conda environment; notes on running the bot outside OBS and on two features that are switched off.
+
 ## 1.1.2 - 2026-12-23
 
 Result of code review task 7 (naming and README). Names were changed and every reference updated. No change to what the code does.

@@ -41,4 +41,5 @@ def process_demo_files(demos_paths: str, target_file: str) -> None:
     print("Write complete.")
 
 
-process_demo_files(demos_paths=DEMOS_PATH, target_file=TARGET_FILE)
+if __name__ == "__main__":
+    process_demo_files(demos_paths=DEMOS_PATH, target_file=TARGET_FILE)

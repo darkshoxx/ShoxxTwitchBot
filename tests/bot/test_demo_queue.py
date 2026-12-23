@@ -1,5 +1,4 @@
 """demo_queue.py: the two-tier demo queue (viewer submissions first, then the usual demos)."""
-import asyncio
 import json
 import re
 
@@ -56,6 +55,15 @@ def test_load_with_a_broken_file_starts_empty(isolated):
     (isolated.tmp / "current-queue.json").write_text("{not json", encoding="utf-8")
     dq.load_queue()
     assert dq._queue == []
+
+
+@pytest.mark.parametrize("content", ['{"oops": 1}', '"text"', "5", "[1, 2]", '[{"game": "no type"}]', "null"])
+def test_load_with_valid_json_that_is_not_a_queue_starts_empty(isolated, content):
+    """Was known bug KB10: such a file (for example after a manual edit) raised an error at start."""
+    (isolated.tmp / "current-queue.json").write_text(content, encoding="utf-8")
+    write_labels(isolated, "Demo One")
+    dq.load_queue()
+    assert dq._queue == [usual("Demo One")]
 
 
 def test_save_keeps_special_characters_readable(isolated):
@@ -203,62 +211,66 @@ def test_enter_is_refused_while_the_queue_is_closed(isolated):
 @pytest.mark.critical
 def test_enter_then_naming_the_game(isolated):
     isolated.http.layout = {"queue_open": True}
-    msg = FakeMessage("!enter", user="Alice")
+    first = run(dq.cmd_enter(FakeMessage("!enter", user="Alice")))
+    assert first == "@Alice You're in the queue as 'Alice'. To name your game, type !enter <game name>."
+    assert [(e["user"], e["game"], e["weight"]) for e in dq._queue] == [("Alice", None, False)]
+    assert saved_queue(isolated) == dq._queue
 
-    async def scenario():
-        task = asyncio.create_task(dq.cmd_enter(msg))
-        while "alice" not in dq._pending_reply:      # until the bot waits for the game name
-            await asyncio.sleep(0)
-        assert dq.handle_potential_reply(FakeMessage("@ShoxxBot  My Great Game ", user="alice")) is True
-        return await task
-
-    assert run(scenario()) == "@Alice Submission recorded: My Great Game"
-    assert msg.replies == ["@Alice You're in the queue! Please reply to this message with the name of your game."]
+    second = run(dq.cmd_enter(FakeMessage("!ENTER   My Great Game ", user="alice")))
+    assert second == "@alice Submission recorded: My Great Game"
     assert [(e["user"], e["game"], e["weight"]) for e in dq._queue] == [("Alice", "My Great Game", False)]
     assert saved_queue(isolated) == dq._queue
-    assert dq._pending_reply == {} and dq._pending_name == {}
-
-
-def test_enter_without_a_game_name_times_out(isolated, monkeypatch):
-    isolated.http.layout = {"queue_open": True}
-    monkeypatch.setattr(dq, "REPLY_TIMEOUT", 0.01)
-    result = run(dq.cmd_enter(FakeMessage("!enter", user="alice")))
-    assert result == "@alice No game name received — you're in the queue as 'alice'."
-    assert [(e["user"], e["game"]) for e in dq._queue] == [("alice", None)]
-    assert dq._pending_reply == {}
-
-
-def test_enter_again_before_naming_the_first_submission(isolated):
-    isolated.http.layout = {"queue_open": True}
-    set_queue(sub("alice"))
-    msg = FakeMessage("!enter", user="alice")
-    assert run(dq.cmd_enter(msg)) == "@alice Please name your current submission first (just reply to the bot's message)."
-    assert len(dq._queue) == 1
 
 
 @pytest.mark.critical
-def test_second_submission_of_a_user_goes_behind_other_users(isolated, monkeypatch):
+def test_enter_with_the_game_name_in_one_message(isolated):
     isolated.http.layout = {"queue_open": True}
-    monkeypatch.setattr(dq, "REPLY_TIMEOUT", 0.01)
+    msg = FakeMessage("!enter Blue Prince", user="alice")
+    assert run(dq.cmd_enter(msg)) == "@alice Submission recorded: Blue Prince"
+    assert [(e["user"], e["game"], e["weight"]) for e in dq._queue] == [("alice", "Blue Prince", False)]
+    assert saved_queue(isolated) == dq._queue
+    assert msg.replies == []                          # the caller sends the answer
+
+
+def test_enter_again_without_a_name_repeats_the_hint(isolated):
+    isolated.http.layout = {"queue_open": True}
+    set_queue(sub("alice"))
+    msg = FakeMessage("!enter", user="alice")
+    assert run(dq.cmd_enter(msg)) == "@alice You're already in the queue as 'alice'. To name your game, type !enter <game name>."
+    assert len(dq._queue) == 1
+
+
+def test_other_messages_of_an_unnamed_viewer_are_not_taken_as_the_game_name(isolated):
+    """Was the behaviour up to 1.1.2: the next message of the viewer became the game name."""
+    isolated.http.layout = {"queue_open": True}
+    run(dq.cmd_enter(FakeMessage("!enter", user="alice")))
+    assert not hasattr(dq, "handle_potential_reply")
+    assert [(e["user"], e["game"]) for e in dq._queue] == [("alice", None)]
+
+
+@pytest.mark.critical
+def test_second_submission_of_a_user_goes_behind_other_users(isolated):
+    isolated.http.layout = {"queue_open": True}
     set_queue(sub("alice", "A1"), sub("bob", "B1"), usual("Demo"))
     run(dq.cmd_enter(FakeMessage("!enter", user="alice")))
     assert [(e.get("user"), e["game"], e.get("weight")) for e in dq._queue] == [
         ("alice", "A1", False), ("bob", "B1", False), ("alice", None, True), (None, "Demo", None)]
 
 
-def test_messages_of_users_who_are_not_asked_are_no_reply():
-    assert dq.handle_potential_reply(FakeMessage("My Game", user="alice")) is False
+def test_enter_with_a_name_fills_the_unnamed_submission_and_not_a_named_one(isolated):
+    isolated.http.layout = {"queue_open": True}
+    set_queue(sub("alice", "A1"), sub("bob", "B1"), sub("alice", weight=True))
+    assert run(dq.cmd_enter(FakeMessage("!enter A2", user="alice"))) == "@alice Submission recorded: A2"
+    assert [(e["user"], e["game"], e["weight"]) for e in dq._queue] == [
+        ("alice", "A1", False), ("bob", "B1", False), ("alice", "A2", True)]
 
 
-def test_leave_while_being_asked_for_the_name():
-    async def scenario():
-        dq._pending_reply["alice"] = asyncio.Event()
-        dq._pending_name["alice"] = "old"
-        handled = dq.handle_potential_reply(FakeMessage(" !LEAVE ", user="Alice"))
-        return handled, dq._pending_reply["alice"].is_set()
-
-    assert run(scenario()) == (False, True)       # not handled here: the !leave command still runs
-    assert dq._pending_name["alice"] is None
+def test_enter_with_a_name_when_all_submissions_are_named_adds_another(isolated):
+    isolated.http.layout = {"queue_open": True}
+    set_queue(sub("alice", "A1"), sub("bob", "B1"))
+    assert run(dq.cmd_enter(FakeMessage("!enter A2", user="alice"))) == "@alice Submission recorded: A2"
+    assert [(e["user"], e["game"], e["weight"]) for e in dq._queue] == [
+        ("alice", "A1", False), ("bob", "B1", False), ("alice", "A2", True)]
 
 
 def test_leave_removes_all_submissions_of_the_user(isolated):
@@ -272,18 +284,6 @@ def test_leave_when_not_in_the_queue():
     set_queue(usual("Demo"))
     assert dq.cmd_leave(FakeMessage("!leave", user="alice")) == "@alice You're not in the queue."
     assert dq._queue == [usual("Demo")]
-
-
-def test_leave_also_ends_a_pending_name_question():
-    async def scenario():
-        event = asyncio.Event()
-        dq._pending_reply["alice"] = event
-        dq._pending_name["alice"] = "x"
-        dq.cmd_leave(FakeMessage("!leave", user="alice"))
-        return event.is_set()
-
-    assert run(scenario()) is True
-    assert dq._pending_name["alice"] is None
 
 
 # ── done log ──────────────────────────────────────────────────────────────────

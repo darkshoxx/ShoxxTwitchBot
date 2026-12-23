@@ -51,6 +51,7 @@ While running, the project talks to Twitch, StreamElements, the PokéAPI, Google
 git clone --recurse-submodules https://github.com/darkshoxx/ShoxxTwitchBot.git
 cd ShoxxTwitchBot
 
+conda create -n TwitchBot python=3.10
 conda activate TwitchBot
 pip install -e .
 pip install -e external/WhoDisPokemon
@@ -108,6 +109,8 @@ python -m shoxx_twitch_bot.bot.main
 
 Press Enter to stop it. Started this way, the bot does not start the overlay server.
 
+The bot is made to run inside OBS. Started this way it answers chat, but the wait for the Enter key holds up the part that plays the video queue and listens to the queue control page, so those stand still. Use it for a quick check only.
+
 ### The overlay server on its own
 
 ```
@@ -148,7 +151,7 @@ Everything is in `data/`. `data/example/` shows the format of each file.
 
 | File | Who writes it | Kept in version control |
 |---|---|---|
-| `banned-terms.txt` | you, by hand: one banned word per line, **no empty line at the end** | yes |
+| `banned-terms.txt` | you, by hand: one banned word per line; capitals and empty lines do not matter | yes |
 | `bingo-labels.txt` | `sync_bingo_labels` (the previous version is kept as `.bak`) | yes |
 | `files.txt` | `files_writer` | no |
 | `current-queue.json` | the bot: the demo queue as it is now | no |
@@ -161,13 +164,13 @@ The video clips are in `stream-overlay/public/assets/videos/` and are not kept i
 
 ```
 conda activate TwitchBot
-python -m pytest                     # 500 Python tests
+python -m pytest                     # 531 Python tests
 
 cd stream-overlay
-npm test                             # 44 tests of the server's access rules
+npm test                             # 45 tests of the server's access rules
 ```
 
-No test talks to Twitch, OBS or the internet, reads `.env`, or writes into the repo. A subset is picked with `-m`, for example `python -m pytest -m "fast and critical"` or `-m "not known_bug"`. The tests under `known_bugs/` describe bugs that are known and not fixed yet.
+No test talks to Twitch, OBS or the internet, reads `.env`, or writes into the repo. A subset is picked with `-m`, for example `python -m pytest -m "fast and critical"` or `-m "not known_bug"`. A test for a bug that is known and not fixed yet goes into a `known_bugs/` folder next to the other tests of its part; at the moment there is none.
 
 Coverage: `python -m coverage run -m pytest`, then `python -m coverage report`.
 
@@ -176,6 +179,8 @@ Coverage: `python -m coverage run -m pytest`, then `python -m coverage report`.
 - Windows only: the bot uses Windows interfaces to find and switch windows.
 - Fixed paths on the streaming PC are written into the code: the demo shortcut folder on the Desktop (`bot/demo_queue.py`, `tools/files_writer.py`), the video folders on drive D: (`tools/playtest_editor.py`, `tools/playtest_paths.py`), and a file of the separate project Alt-Tab-Randomizer (`bot/main.py`).
 - The overlay server speaks plain HTTP. Use it on the home network only.
+- The banned-terms check exists in `bot/main.py` and is tested, but the bot does not call it for chat messages at the moment, so `banned-terms.txt` has no effect.
+- The overlay server's `/set` route (forcing a layout element on or off) is switched off; its code is kept in `server.js`, marked as stale.
 
 ## More
 

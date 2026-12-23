@@ -3,6 +3,7 @@ import math
 import os
 import random
 import socket
+import string
 import threading
 import time
 import webbrowser
@@ -24,7 +25,7 @@ from shoxx_twitch_bot.bot.demo_queue import (
     load_queue,
     cmd_enter, cmd_leave, cmd_current, cmd_peek, cmd_next,
     cmd_open, cmd_close, cmd_bingo,
-    handle_potential_reply, handle_fuzzy_reply, resolve_fuzzy_answer,
+    handle_fuzzy_reply, resolve_fuzzy_answer,
     queue_is_open, OWNER, cmd_set, get_top_game_name
 )
 
@@ -124,7 +125,8 @@ BAD_TERMS_START = ["viewersonth", "aiviewersst", "aiviewerstw", "wantpopular", "
 BAD_TERMS_END = ["realviewers", "heapviewers", "apfollowers", "stfollowers", "op58.online", "eamboo.live", "vethespace)", "reamboo.org", "xadsxonline", "reamboo.com", "wichmax.com", "romotion.ru"]
 BAD_CANDIDATE = "ᐯ𝐼𝐄ᗯ𝑬ᖇＳ 𝕆ᑎ 𝖳ᕼ𝓔 𝕊Ｔᖇᴇᗩᗰ 𝐒𝑇ᖇ𝐄ᗩᗰ_ᑭᖇᴏᗰ𝑂Ｔ𝐼ᴏᑎ 𝑑ᴏ𝚝 𝓻𝑢"
 BAD_CANDIDATE_RENDERED_IN_LOG = " 𝐼𝐄 𝑬 Ｓ 𝕆  𝖳 𝓔 𝕊Ｔ ᴇ   𝐒𝑇 𝐄  _  ᴏ 𝑂Ｔ𝐼ᴏ  𝑑ᴏ𝚝 𝓻𝑢"
-BAD_WITH_APPENDAGE = [shoxxword + starter for shoxxword in ["darkshoxx", "@darkshoxx"] for starter in BAD_TERMS_START]
+# Spam often starts by addressing the channel. That part is cut off before the comparison.
+CHANNEL_PREFIXES = ("@darkshoxx", "darkshoxx")
 BAN_TIMEOUT = 5
 
 
@@ -221,14 +223,15 @@ def check_for_best_viewers(message: str):
         )
     message_normalized = unidecode(message_stripped)
     message_for_comparsion = message_normalized.lower()
+    for prefix in CHANNEL_PREFIXES:
+        if message_for_comparsion.startswith(prefix):
+            message_for_comparsion = message_for_comparsion[len(prefix):].lstrip(",.:;!-")
+            break
     message_trunc_start = message_for_comparsion[:11]
     message_trunc_end = message_for_comparsion[-11:]
     print("truncated message:", message_trunc_start)
     if (message_trunc_start in BAD_TERMS_START):
         print(f"[MAIN LOG] Match found in BAD_TERMS_START for: {message_trunc_start}")
-        return True
-    if (message_trunc_start in BAD_WITH_APPENDAGE):
-        print(f"[MAIN LOG] Match found in BAD_WITH_APPENDAGE for: {message_trunc_start}")
         return True
     if (message_trunc_end in BAD_TERMS_END):
         print(f"[MAIN LOG] Match found in BAD_TERMS_END for: {message_trunc_end}")
@@ -332,14 +335,13 @@ async def check_message_for_queue(msg: ChatMessage, twitch):
     """Handles all demo queue commands."""
     text  = msg.text.strip()
     parts = text.split(maxsplit=1)
+    if not parts:
+        return
     lower = parts[0].lower()
     custom_arg = parts[1] if len(parts) > 1 else None
 
     user  = msg.user.name
     is_owner = user.lower() == OWNER.lower()
-
-    if handle_potential_reply(msg):
-        return
 
     fuzzy_reply = await handle_fuzzy_reply(msg, twitch, BROADCASTER_ID)
     if fuzzy_reply:
@@ -575,10 +577,12 @@ GEN_POKE_DICT = {
     8: (810, 905),
     9: (906, 1025),
     }
+LAST_DEX = max(dex_max for _, dex_max in GEN_POKE_DICT.values())
 
 
 def random_pokemon(dex_min, dex_max):
-    chosen = random.sample(range(dex_min, dex_max), 1)[0]
+    """A random dex number from dex_min to dex_max, both ends included."""
+    chosen = random.randint(dex_min, dex_max)
     print(f"[MAIN LOG] Selected random pokemon index {chosen} between {dex_min} and {dex_max}")
     return chosen
 
@@ -598,21 +602,22 @@ async def check_message_for_pokemon(msg: ChatMessage):
             next_word = words[position+1]
             if next_word in POKETYPES:
                 poke_type_list = await get_pokemon_type_list(next_word)
-                dex = random.sample(poke_type_list, 1)[0]
+                if poke_type_list:      # empty: PokéAPI not reachable, or a type without Pokémon
+                    dex = random.sample(poke_type_list, 1)[0]
             elif len(next_word) == 4 and next_word[:3].lower() == "gen":
                 try:
                     generation = int(words[position+1][3:])
                     dex_min, dex_max = GEN_POKE_DICT[generation]
                     dex = random_pokemon(dex_min, dex_max)
-                except ValueError:
+                except (ValueError, KeyError):      # not a number, or no such generation
                     dex = None
             if not dex:
                 try:
                     dex = int(words[position+1])
                 except ValueError:
                     dex = None
-        if dex not in range(1, 1025):
-            dex = random_pokemon(1, 1025)
+        if dex not in range(1, LAST_DEX + 1):
+            dex = random_pokemon(1, LAST_DEX)
         poke_logger(dex)
 
         print(f"[MAIN LOG] Enqueuing Pokémon event for dex #{dex}")
@@ -626,19 +631,27 @@ async def check_message_for_pokemon(msg: ChatMessage):
 
 
 async def check_message_for_banned_terms(bot: Chat, msg: ChatMessage):
+    """Deletes the message if one of its words is a banned term.
+
+    Capitals do not matter, and punctuation around a word is ignored: with the term
+    "badword", the words "Badword" and "badword!" match, "badwords" does not.
+    """
     words = msg.text.split(" ")
     with open(BANFILE) as banned_terms_file:
         content = banned_terms_file.read()
-        lines = content.split("\n")
+    # Empty lines are skipped: an empty term would match the gap between two spaces.
+    banned = {line.strip().lower() for line in content.splitlines() if line.strip()}
 
     for word in words:
-        if word in lines:
+        candidates = {word.lower(), word.strip(string.punctuation).lower()}
+        if candidates & banned:
             print(f"[MAIN LOG] Banned word found: '{word}'. Deleting message ID: {msg.id}")
             await bot.twitch.delete_chat_message(
                 BROADCASTER_ID,
                 MODERATOR_ID,
                 msg.id
                 )
+            return      # one delete request is enough
 
 
 def tomtest(testword, wordlist):
@@ -661,6 +674,7 @@ async def check_message_for_tom_scott(msg: ChatMessage):
         for tomword in tomwords:
             if tomtest(tomword, words):
                 await play_me(None, SCENE_DICT["tomscott"], sleep_time=5)
+                break       # one clip per message, also for "tom scott"
 
 
 async def check_message_for_outtake(msg: ChatMessage):
@@ -671,23 +685,34 @@ async def check_message_for_outtake(msg: ChatMessage):
             await play_me(None, SCENE_DICT["outtake"], sleep_time=7)
 
 
+async def run_check(check, *args, **kwargs):
+    """Runs one of the message checks. If it fails, the error is logged and the result is
+    None, so that one broken feature does not stop the checks after it or the chat overlay."""
+    try:
+        return await check(*args, **kwargs)
+    except Exception as exc:
+        name = getattr(check, "__name__", repr(check))
+        print(f"[MAIN LOG ERROR] {name} failed: {exc!r}")
+        return None
+
+
 class InheritedBot(Chat):
     COOLDOWN_DICT = {}
 
     async def on_message(self, msg):
         print(f"[MAIN LOG] Received message event: [{msg.room.name}] {msg.user.name}: '{msg.text}'")
-        is_invalid = await check_message_for_violations(self, msg)
-        await check_message_for_skip(self, msg)
-        await check_message_for_spin(self, msg)
-        await toggle_autospin(msg=msg)
-        is_abort = await check_message_for_abort(msg)
-        await check_message_for_filter(msg)
-        await check_message_for_song(msg)
-        await check_message_for_music_hints(msg)
-        await check_message_for_pokemon(msg)
-        await check_message_for_queue(msg, _twitch)
-        await check_message_for_tom_scott(msg)
-        await check_message_for_outtake(msg)
+        is_invalid = await run_check(check_message_for_violations, self, msg)
+        await run_check(check_message_for_skip, self, msg)
+        await run_check(check_message_for_spin, self, msg)
+        await run_check(toggle_autospin, msg=msg)
+        is_abort = await run_check(check_message_for_abort, msg)
+        await run_check(check_message_for_filter, msg)
+        await run_check(check_message_for_song, msg)
+        await run_check(check_message_for_music_hints, msg)
+        await run_check(check_message_for_pokemon, msg)
+        await run_check(check_message_for_queue, msg, _twitch)
+        await run_check(check_message_for_tom_scott, msg)
+        await run_check(check_message_for_outtake, msg)
         print("is abort:" + str(is_abort))
         if (is_abort):
             print("ABORTED")
@@ -897,6 +922,7 @@ async def run():
 
 
 bot_thread = None
+loop = None     # the bot's event loop; set by run_bot()
 running = False
 node_process = None
 import subprocess
@@ -941,6 +967,9 @@ def run_bot():
 
     try:
         local_loop.run_until_complete(run())
+    except asyncio.CancelledError:
+        # stop_bot() cancels the loop's tasks: that is a normal stop, not an error.
+        print("[MAIN LOG] run_bot() was cancelled by stop_bot().")
     finally:
         print("[MAIN LOG] Closing local event loop in run_bot().")
         local_loop.close()

@@ -59,8 +59,6 @@ def isolated(tmp_path, monkeypatch, no_outside_world):
 
     # module state -> clean
     monkeypatch.setattr(demo_queue, "_queue", [])
-    monkeypatch.setattr(demo_queue, "_pending_reply", {})
-    monkeypatch.setattr(demo_queue, "_pending_name", {})
     monkeypatch.setattr(demo_queue, "_fuzzy_pending", None)
     monkeypatch.setattr(main, "ABORT", False)
     monkeypatch.setattr(main, "auto_spin", False)

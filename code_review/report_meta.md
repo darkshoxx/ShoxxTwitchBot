@@ -156,6 +156,19 @@ The repo is the automation stack for the darkshoxx Twitch stream. It has three p
 - **Left to the user:** rename the two settings in `.env`, start `discord_scraper` and the bot once, check the transition and mask paths in OBS, the live check, read the README, commit, push, tag `1.1.2`. The checklist is at the end of `7.md`.
 - **Left open:** the bot has not been started since the renames. The README's set-up steps have not been followed on an empty machine (task 8).
 
+### Task 8: Fix bugs
+
+- **Report:** `8.md`.
+- **2026-12-23, part 1:** done. 20 entries: the 12 known bugs with a fix each, 3 bugs carried over from earlier reports, 3 found while reading `main.py` for this task (autospin never spins; outside OBS the bot's event loop is blocked by the wait for the Enter key; one failing message check stops all later ones), 3 behaviours for discussion, and the plan for the install and run check. Nothing was changed. The two new findings about autospin and the blocked loop follow from the code and have not been seen in a run.
+- **2026-12-23, part 2:** done. All proposed fixes accepted; banned terms option (b); the `/set` route is kept and marked as stale; autospin is paused on purpose (no bug); the blocked loop outside OBS is not fixed (the bot is only meant to run in OBS); safety net and install check accepted. No option chosen at first for `!enter` and `discord_scraper --csv --all`; after the first hand-over the user defined a new behaviour for `!enter` (see part 3).
+- **2026-12-23, part 3:** done. The 12 known bugs fixed, their tests turned around and moved to the normal tests, both `known_bugs` folders deleted. Also fixed: the unhandled cancellation in `run_bot`, the id handling of `discord_scraper`. New: `run_check` around the twelve message checks. `!enter` now takes the game name as `!enter <game name>`, before or after a plain `!enter`; the bot no longer takes the next chat message as the name. The `/set` route is commented out, because left reachable it ends the server. Details are in `8.md` under "Part 3 record".
+  - Closing steps: all tests run and passing (531 Python tests, 97% line coverage, 45 server tests). README updated. Version bumped in the third digit. Changelog entry added.
+  - Install and run check: done in a new conda environment and a copy of `stream-overlay/`, both removed afterwards. Passed. One gap in the README closed (creating the environment).
+  - flake8 findings: 10, unchanged.
+- **Version before and after:** 1.1.2 before, 1.1.3 after. The user confirmed that 1.1.2 is committed and tagged.
+- **Left to the user:** the live check in OBS, one open decision (banned terms), commit, push, tag `1.1.3`. The checklist is at the end of `8.md`.
+- **Left open:** `check_message_for_banned_terms` is never called, so the banned-terms file has no effect; the user decides whether to switch it on. `discord_scraper --csv --all` stays as it is (user's decision). The bot was not started by the reviewer.
+
 ### Open point on version tags (2026-12-22)
 
 The user reported that the version number in `pyproject.toml` and the tags do not line up for one commit: the reviewer had already bumped the number to 1.0.2 for task 3 before the commit for 1.0.1 was made and tagged. The exact state of the tags has not been seen by the reviewer. From now on a task's part 3 starts only after the user has confirmed that the previous version is committed and tagged (added to the procedure).
@@ -184,17 +197,14 @@ Task 7 renamed files after task 6 moved them: `data/current-queue.json`, `data/b
 
 ### For task 8 (bugs)
 
-- `discord_scraper.py` prints "Fill in GUILD_ID and MY_USER_ID at the top of this file", although both values now come from `.env`. See `7.md`, "Deviations". (From task 7)
-- `run_bot()` in `main.py` does not catch the cancellation when `stop_bot()` stops it, so the bot's thread ends with an unhandled `CancelledError`. Seen as a warning in 2 of 6 test runs. See `7.md`, "Found on the way". (From task 7)
-- The install and run check of task 8 follows the new `README.md` from scratch; its set-up steps have not been tried on an empty machine. (From task 7)
+All items were picked up in `8.md`. Still open after task 8, waiting for the user:
 
-- The 12 known bugs KB01 to KB12, each with a test in `tests/bot/known_bugs/` or `tests/tools/known_bugs/`. See `5.md`, entry 5.4. When a bug is fixed, its test is turned around and moved to the normal tests. (From task 5)
-- Wanted behaviour stated by the user for KB11: at most one Tom Scott clip and at most one Pokémon video per message; a message asking for both gets one of each. (From task 5)
-- To discuss with the user before changing anything: banned terms match only exact whole words ("may be changed in the future"); `!enter` takes the user's next message as the game name ("not optimal"); `discord_scraper.py --csv --all` lists rows with unusable names. See `5.md`, entry 5.10. (From task 5)
-- `stream-overlay/server.js` line 278 (line 210 before task 1): `POST /set/:source/:value` calls `setOBSSceneVisible`, which is commented out, so the route fails. (From the orientation scan)
+- `check_message_for_banned_terms` in `main.py` is never called, so `data/banned-terms.txt` has no effect. Switch it on in `on_message`, or leave it? (From task 8)
 
 ### For task 9 (best practice)
 
+- The stale `/set` route in `stream-overlay/server.js` is commented out together with `setOBSSceneVisible` and the table `OBS_SCENES`; the user wants to keep it for a later revival. Autospin in `main.py` is paused on purpose. Neither is dead code to remove. (From task 8)
+- `files_writer.py` no longer runs on import and `discord_scraper.py` no longer fails on import (task 8); the other import-time work in the item below remains. (From task 8)
 - Unused names found in task 7: `dex = 22` at module level in `pokemon.py`, and `fsQueue` in `server.js`, a second load of `fs` that nothing uses. (From task 7)
 - The module name `websocket_module_SLOBS.py` has capitals; it is renamed or removed together with the decision on the file. (From task 7)
 

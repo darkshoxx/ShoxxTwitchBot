@@ -30,6 +30,15 @@ def sub(user, game=None, weight=False):
 
 
 # ── queue commands typed in chat ──────────────────────────────────────────────
+@pytest.mark.parametrize("text", ["", "   "])
+def test_empty_message_is_ignored_by_the_queue_handler(isolated, text):
+    """Was known bug KB09: an empty message raised IndexError."""
+    msg = FakeMessage(text)
+    run(main.check_message_for_queue(msg, None))
+    assert msg.replies == []
+    assert isolated.http.events() == []
+
+
 def test_enter_while_closed(isolated):
     msg = FakeMessage("!enter", user="alice")
     run(main.check_message_for_queue(msg, None))
@@ -38,25 +47,28 @@ def test_enter_while_closed(isolated):
 
 
 @pytest.mark.critical
-def test_viewer_enters_and_names_the_game_in_a_second_message(isolated):
+def test_viewer_enters_and_names_the_game_with_a_second_enter(isolated):
     isolated.http.layout = {"queue_open": True}
     enter = FakeMessage("!ENTER", user="alice")
-    name = FakeMessage("Blue Prince", user="alice")
+    chatter = FakeMessage("lol", user="alice")
+    name = FakeMessage("!enter Blue Prince", user="alice")
+    for msg in (enter, chatter, name):
+        run(main.check_message_for_queue(msg, None))
 
-    async def scenario():
-        first = asyncio.create_task(main.check_message_for_queue(enter, None))
-        while "alice" not in dq._pending_reply:
-            await asyncio.sleep(0)
-        await main.check_message_for_queue(name, None)        # taken as the game name, not as a command
-        await first
-
-    run(scenario())
-    assert enter.replies == ["@alice You're in the queue! Please reply to this message with the name of your game.",
-                             "@alice Submission recorded: Blue Prince"]
-    assert name.replies == []
+    assert enter.replies == ["@alice You're in the queue as 'alice'. To name your game, type !enter <game name>."]
+    assert chatter.replies == []                              # ordinary chat is not taken as the game name
+    assert name.replies == ["@alice Submission recorded: Blue Prince"]
     assert [(e["user"], e["game"]) for e in dq._queue] == [("alice", "Blue Prince")]
     saved = json.loads((isolated.tmp / "current-queue.json").read_text(encoding="utf-8"))
     assert saved[0]["game"] == "Blue Prince"
+
+
+def test_viewer_enters_with_the_game_name_at_once(isolated):
+    isolated.http.layout = {"queue_open": True}
+    msg = FakeMessage("!enter Blue Prince", user="alice")
+    run(main.check_message_for_queue(msg, None))
+    assert msg.replies == ["@alice Submission recorded: Blue Prince"]
+    assert [(e["user"], e["game"]) for e in dq._queue] == [("alice", "Blue Prince")]
 
 
 def test_leave_updates_the_category_for_the_new_top_entry(isolated):
@@ -341,6 +353,43 @@ def test_message_without_badges(isolated, no_sleep):
     assert isolated.http.events()[0]["badges"] == []
 
 
+@pytest.mark.critical
+def test_one_failing_check_does_not_stop_the_others(isolated, no_sleep, monkeypatch, capsys):
+    """A broken feature is logged; the checks after it and the chat overlay still run."""
+    ran = []
+
+    async def broken(*args, **kwargs):
+        raise RuntimeError("song feature is broken")
+
+    async def later_check(msg):
+        ran.append(msg.text)
+
+    monkeypatch.setattr(main, "check_message_for_song", broken)
+    monkeypatch.setattr(main, "check_message_for_tom_scott", later_check)
+    run(on_message(FakeBot(), FakeMessage("hello", user="alice")))
+    assert ran == ["hello"]                                           # a check after the broken one
+    assert [e["type"] for e in isolated.http.events()] == ["chat"]    # and the overlay
+    assert "failed: RuntimeError('song feature is broken')" in capsys.readouterr().out
+
+
+def test_a_failing_spam_check_counts_as_no_spam(isolated, no_sleep, monkeypatch):
+    async def broken(bot, msg):
+        raise RuntimeError("down")
+
+    monkeypatch.setattr(main, "check_message_for_violations", broken)
+    bot = FakeBot()
+    run(on_message(bot, FakeMessage("hello", user="alice")))
+    assert bot.twitch.bans == []
+    assert [e["type"] for e in isolated.http.events()] == ["chat"]
+
+
+def test_run_check_passes_the_result_through():
+    async def check(value, extra=0):
+        return value + extra
+
+    assert run(main.run_check(check, 2, extra=3)) == 5
+
+
 # ── the video queue worker ────────────────────────────────────────────────────
 async def run_worker_with(*payloads):
     await wm.start_video_queue()
@@ -547,6 +596,29 @@ def test_stop_bot_stops_a_running_bot(monkeypatch):
     assert started.wait(timeout=5)
     main.stop_bot()
     assert not main.bot_thread.is_alive()
+
+
+def test_stop_bot_before_the_bot_ever_ran_does_nothing(monkeypatch):
+    """Was known bug KB08: `loop` did not exist before run_bot(), so stop_bot() raised NameError
+    (OBS unloading the script right after loading it)."""
+    assert hasattr(main, "loop")                 # exists from the start, without run_bot()
+    monkeypatch.setattr(main, "loop", None)
+    monkeypatch.setattr(main, "bot_thread", None)
+    main.stop_bot()                              # returns quietly
+
+
+def test_run_bot_treats_cancellation_as_a_normal_stop(monkeypatch, capsys):
+    """stop_bot() cancels the loop's tasks. That used to end the bot's thread with an
+    unhandled CancelledError (an error in the OBS script log at every unload)."""
+    async def cancelled_run():
+        raise asyncio.CancelledError()
+
+    monkeypatch.setattr(main, "run", cancelled_run)
+    monkeypatch.setattr(main, "loop", None)
+    main.run_bot()                               # does not raise
+    assert main.loop.is_closed()
+    assert "cancelled by stop_bot" in capsys.readouterr().out
+    asyncio.set_event_loop(None)
 
 
 def test_script_load_starts_the_overlay_server_and_the_bot(monkeypatch):

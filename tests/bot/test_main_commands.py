@@ -296,12 +296,31 @@ def test_pokemon_of_a_type(isolated, queued_pokemon, monkeypatch):
     assert queued_pokemon[0] in (4, 5, 6)
 
 
-@pytest.mark.parametrize("text", ["pokemon", "pokemon please", "pokemon 0", "pokemon 5000", "pokemon -3", "pokemon genx"])
+@pytest.mark.parametrize("text", ["pokemon", "pokemon please", "pokemon 0", "pokemon 5000", "pokemon -3", "pokemon genx",
+                                  "pokemon gen0"])      # gen0: no such generation (was known bug KB03)
 def test_pokemon_without_a_usable_number_is_random(isolated, queued_pokemon, text):
     run(main.check_message_for_pokemon(FakeMessage(text)))
     assert len(queued_pokemon) == 1
-    assert 1 <= queued_pokemon[0] <= 1024
+    assert 1 <= queued_pokemon[0] <= 1025
     assert logged_dex(isolated) == queued_pokemon
+
+
+def test_the_last_pokemon_can_be_asked_for(isolated, queued_pokemon):
+    """Was known bug KB02: 1025 counted as out of range."""
+    run(main.check_message_for_pokemon(FakeMessage("pokemon 1025")))
+    assert queued_pokemon == [1025]
+    assert main.LAST_DEX == 1025
+
+
+def test_pokemon_type_without_results_gives_a_random_one(isolated, queued_pokemon, monkeypatch):
+    """Was known bug KB04: an empty type list (PokéAPI down, or the type "shadow") raised an error."""
+    async def empty_list(poke_type):
+        return []
+
+    monkeypatch.setattr(main, "get_pokemon_type_list", empty_list)
+    run(main.check_message_for_pokemon(FakeMessage("pokemon shadow")))
+    assert len(queued_pokemon) == 1
+    assert 1 <= queued_pokemon[0] <= 1025
 
 
 def test_message_without_the_word_pokemon_does_nothing(isolated, queued_pokemon):
@@ -310,8 +329,9 @@ def test_message_without_the_word_pokemon_does_nothing(isolated, queued_pokemon)
     assert not (isolated.tmp / "pokelog.txt").exists()
 
 
-def test_random_pokemon_stays_in_its_range():
-    assert {main.random_pokemon(10, 13) for _ in range(200)} == {10, 11, 12}
+def test_random_pokemon_covers_its_range_with_both_ends():
+    """Was known bug KB01: the upper end was never picked."""
+    assert {main.random_pokemon(10, 13) for _ in range(300)} == {10, 11, 12, 13}
 
 
 def test_poke_logger_appends(isolated):
@@ -339,6 +359,16 @@ def test_generation_table_has_no_gaps():
 def test_tom_scott_words_play_a_clip(played, text, scene):
     run(main.check_message_for_tom_scott(FakeMessage(text)))
     assert played == [(None, scene, 5)]
+
+
+def test_tom_and_scott_in_one_message_play_one_clip(played, queued_pokemon, isolated):
+    """Was known bug KB11: one clip per word. A message that also asks for a Pokémon gets
+    one of each."""
+    msg = FakeMessage("my favourite pokemon is tom scott")
+    run(main.check_message_for_tom_scott(msg))
+    run(main.check_message_for_pokemon(msg))
+    assert played == [(None, "7 777", 5)]
+    assert len(queued_pokemon) == 1
 
 
 def test_no_tom_scott_clip_for_other_messages(played):

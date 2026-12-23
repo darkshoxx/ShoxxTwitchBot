@@ -62,6 +62,14 @@ after(() => { if (server) server.kill(); });
 
 // ── from this PC ──────────────────────────────────────────────────────────────
 const OWN = { Origin: `http://${LOCAL}:${PORT}` };
+
+// The /set route called a function that no longer exists, and one request ended the whole
+// server. It is switched off (marked as stale in server.js) until it is built properly.
+test('this PC: the stale /set route is switched off and does not stop the server', async () => {
+  assert.equal((await request(LOCAL, 'POST', '/set/notescam/true')).status, 404);
+  assert.equal((await request(LOCAL, 'GET', '/layout')).status, 200);
+});
+
 const localChecks = [
   ['GET /layout is allowed', 'GET', '/layout', {}, 200],
   ['GET /alerts page is allowed', 'GET', '/alerts', {}, 200],

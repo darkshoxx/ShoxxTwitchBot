@@ -29,13 +29,10 @@ LAUNCH_NEXT_SHORTCUT    = True   # !next launches the shortcut of the demo that 
 BINGO_URL          = "https://bingobaker.com#6ab178cff57bd77c"
 GAMES_AND_DEMOS_ID = "2634"
 OWNER              = "darkshoxx"
-REPLY_TIMEOUT      = 60
 BRITISH_TZ         = zoneinfo.ZoneInfo("Europe/London")
 SERVER             = "http://localhost:3000"
 
 _queue: list         = []
-_pending_reply: dict = {}
-_pending_name: dict  = {}
 _fuzzy_pending: Optional[dict] = None
 
 # ── Persistence & Initialization ──────────────────────────────────────────────
@@ -72,6 +69,10 @@ def load_queue():
             except Exception:
                 _queue = []
     else:
+        _queue = []
+    # Valid JSON is not enough: it must be a list of entries (for example after a manual edit).
+    if not (isinstance(_queue, list)
+            and all(isinstance(entry, dict) and "type" in entry for entry in _queue)):
         _queue = []
     _rebuild_usuals()
 
@@ -179,79 +180,44 @@ def user_submissions(user_lower: str) -> list[dict]:
 
 
 async def cmd_enter(msg, twitch=None) -> str:
+    """!enter puts the viewer into the queue under their own name.
+    !enter <game name> names the viewer's submission that has no game name yet;
+    without such a submission it makes a new one that has the name from the start."""
     if not await queue_is_open():
         return "The queue is currently closed."
 
     user  = msg.user.name
     lower = user.lower()
-    subs = user_submissions(lower)
+    parts = msg.text.strip().split(maxsplit=1)
+    name  = parts[1].strip() if len(parts) > 1 else None
+    subs  = user_submissions(lower)
+    unnamed = next((entry for entry in subs if entry.get("game") is None), None)
 
-    for s in subs:
-        if s.get("game") is None:
-            return f"@{user} Please name your current submission first (just reply to the bot's message)."
-
-    has_weightless = any(not s["weight"] for s in subs)
-
-    entry = {
-        "type":         "submission",
-        "user":         user,
-        "game":         None,
-        "weight":       has_weightless,
-        "submitted_at": datetime.datetime.utcnow().isoformat(),
-    }
-    _queue.append(entry)
-    _sort_queue()
-
-    await msg.reply(f"@{user} You're in the queue! Please reply to this message with the name of your game.")
-
-    event = asyncio.Event()
-    _pending_reply[lower] = event
-    _pending_name[lower]  = None
-
-    try:
-        await asyncio.wait_for(event.wait(), timeout=REPLY_TIMEOUT)
-    except asyncio.TimeoutError:
-        pass
-
-    name = _pending_name.pop(lower, None)
-    _pending_reply.pop(lower, None)
-
-    if name:
-        for e in _queue:
-            if (e["type"] == "submission" and
-                    e["user"].lower() == lower and
-                    e.get("game") is None and
-                    e["submitted_at"] == entry["submitted_at"]):
-                e["game"] = name
-                break
+    if unnamed is not None:
+        if not name:
+            return f"@{user} You're already in the queue as '{user}'. To name your game, type !enter <game name>."
+        unnamed["game"] = name
         _save()
         return f"@{user} Submission recorded: {name}"
-    else:
-        return f"@{user} No game name received — you're in the queue as '{user}'."
 
+    has_weightless = any(not entry["weight"] for entry in subs)
+    _queue.append({
+        "type":         "submission",
+        "user":         user,
+        "game":         name,
+        "weight":       has_weightless,
+        "submitted_at": datetime.datetime.utcnow().isoformat(),
+    })
+    _sort_queue()
 
-def handle_potential_reply(msg) -> bool:
-    lower = msg.user.name.lower()
-    if lower not in _pending_reply:
-        return False
-    text = msg.text.strip()
-    if text.lower() == "!leave":
-        _pending_name[lower] = None
-        _pending_reply[lower].set()
-        return False
-    text = re.sub(r'^@\S+\s*', '', text).strip()
-    _pending_name[lower] = text
-    _pending_reply[lower].set()
-    return True
+    if name:
+        return f"@{user} Submission recorded: {name}"
+    return f"@{user} You're in the queue as '{user}'. To name your game, type !enter <game name>."
 
 
 def cmd_leave(msg) -> str:
     user  = msg.user.name
     lower = user.lower()
-
-    if lower in _pending_reply:
-        _pending_name[lower] = None
-        _pending_reply[lower].set()
 
     subs = user_submissions(lower)
     if not subs:

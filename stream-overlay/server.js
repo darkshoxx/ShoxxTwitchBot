@@ -267,17 +267,21 @@ app.post('/toggle/:source', async (req, res) => {
   res.json({ ok: true, layout });
 });
 
-// Force-set rather than toggle (useful for Stream Deck "on release" actions)
-app.post('/set/:source/:value', async (req, res) => {
-  const src = req.params.source;
-  const val = req.params.value === 'true';
-  if (!(src in layout)) return res.status(404).json({ error: 'Unknown source' });
-
-  layout[src] = val;
-  broadcast({ type: 'layout', ...layout });
-  await setOBSSceneVisible(OBS_SCENES[src], val);
-  res.json({ ok: true, layout });
-});
+// STALE, switched off (code review task 8). Force-set a layout switch rather than toggle it
+// (useful for Stream Deck "on release" actions). Never finished: it calls setOBSSceneVisible,
+// which is commented out above, and that error took the whole server down on the first
+// request. Kept for a later revival. To revive it, make it switch the OBS source the way
+// /toggle/:source does (setSourceVisible), then add it to the start banner again.
+// app.post('/set/:source/:value', async (req, res) => {
+//   const src = req.params.source;
+//   const val = req.params.value === 'true';
+//   if (!(src in layout)) return res.status(404).json({ error: 'Unknown source' });
+//
+//   layout[src] = val;
+//   broadcast({ type: 'layout', ...layout });
+//   await setOBSSceneVisible(OBS_SCENES[src], val);
+//   res.json({ ok: true, layout });
+// });
 
 app.get('/layout', (_req, res) => res.json(layout));
 
@@ -516,7 +520,6 @@ server.listen(PORT, async () => {
   console.log(`   ── Bot endpoints ────────────────────────────────────────`);
   line('Push event',          `POST /event`);
   line('Queue action',        `POST /queue/action  { action: next|open|close|current|peek|reload|set|fuzzy, arg }`);
-  line('Layout force-set',    `POST /set/notescam/true|false`);
   divider();
 
   console.log(`   ── Dev / test ───────────────────────────────────────────`);
