@@ -192,7 +192,9 @@ The repo is the automation stack for the darkshoxx Twitch stream. It has three p
   - Closing steps: all tests run and passing (517 Python tests, 99% line coverage, 45 server tests). Version bumped in the third digit. Changelog entry added. README unchanged (nothing about set-up or use changed).
 - **Version before and after:** 1.2.1 before, 1.2.2 after. The user reported 1.2.1 as the current tag; the branch listing shows it on the last commit.
 - **Left to the user:** restart OBS and remove three left-over folders in the environment, upgrade `pip`, `setuptools`, `wheel`, the live check, one test render, commit, push, tag `1.2.2`, and the merge into `main` when wanted. The list is at the end of `10.md`.
-- **Left open:** `pillow` 12.3.0 keeps 63 known findings (5 critical) that only 13.0.0 closes, which needs a newer Python; Python 3.10 is past its end of life; 2 moderate findings in `nodemon`; entry 10.7.
+- **Left open:** `pillow` 12.3.0 keeps 63 known findings (5 critical) that only 13.0.0 closes, which needs a newer Python; Python 3.10 is past its end of life; 2 moderate findings in `nodemon`; the test renders with the new `puppeteer` are deferred by the user.
+- **2026-12-23, addition (version 1.2.3):** the user reported `DX/Server` merged into `main` by fast-forward. Entry 10.7 applied at the user's request: the overlay server answers only to the PC's own names and addresses (closes the DNS rebinding gap of task 1); optional setting `OVERLAY_HOSTS`. 59 server tests pass (14 new), 517 Python tests. Plain HTTP stays a known limit. Left to the user: live check with OBS, Stream Deck and tablet, commit, push, tag `1.2.3`.
+- **Both branches from now on:** `main` is fast-forwarded to `DX/Server` after each task; the review keeps `DX/Server` as its target branch.
 
 ### Open point on version tags (2026-12-22)
 

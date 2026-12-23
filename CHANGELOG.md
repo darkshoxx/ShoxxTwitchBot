@@ -3,6 +3,14 @@
 All notable changes to this project are listed here, newest first.
 The version number lives in `pyproject.toml`. The `package.json` files in `stream-overlay/` and `stream-overlay/render-tools/transitions/` follow it.
 
+## 1.2.3 - 2026-12-23
+
+Addition to code review task 10.
+
+### Security
+
+- The overlay server answers only requests that are addressed to one of the PC's own names or addresses (`localhost`, `127.0.0.1`, its network addresses, its computer name). This closes a gap left in 1.0.0: a foreign web address that is made to point at the PC (DNS rebinding) passed the origin check. More names can be allowed with the new optional setting `OVERLAY_HOSTS` in `.env`.
+
 ## 1.2.2 - 2026-12-23
 
 Result of code review task 10 (history, branches, vulnerable versions). Package versions only; no code changed.

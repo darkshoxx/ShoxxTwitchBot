@@ -64,12 +64,43 @@ function originOk(req) {
   return origin.toLowerCase() === `http://${req.headers.host || ''}`.toLowerCase();
 }
 
+// A request must be addressed to this PC by one of its own names or addresses. Without this,
+// a foreign web address that is made to point at this PC (DNS rebinding) would pass the
+// origin check above, because its Origin and its Host are the same foreign name.
+// More names can be allowed with OVERLAY_HOSTS in .env (comma separated, without the port).
+const os = require('os');
+const EXTRA_HOSTS = (process.env.OVERLAY_HOSTS || '').split(',')
+  .map(name => name.trim().toLowerCase()).filter(Boolean);
+
+function ownHostNames() {
+  const pcName = os.hostname().toLowerCase();
+  const names = new Set(['localhost', '127.0.0.1', '[::1]', pcName, `${pcName}.local`, ...EXTRA_HOSTS]);
+  // read on every request: the PC's network address can change while the server runs
+  for (const addresses of Object.values(os.networkInterfaces())) {
+    for (const entry of addresses || []) {
+      const address = entry.address.split('%')[0].toLowerCase();
+      names.add(entry.family === 'IPv6' ? `[${address}]` : address);
+    }
+  }
+  return names;
+}
+
+function hostOk(req) {
+  const host = (req.headers.host || '').toLowerCase();
+  const colon = host.lastIndexOf(':');
+  const nameEnd = host.startsWith('[') ? host.indexOf(']') + 1 : (colon === -1 ? host.length : colon);
+  const port = host.slice(nameEnd + 1);
+  if (port && Number(port) !== req.socket.localPort) return false;
+  return ownHostNames().has(host.slice(0, nameEnd));
+}
+
 function remoteAllowed(req) {
   if (req.method === 'GET' && (REMOTE_PAGES.has(req.path) || REMOTE_STATIC.has(req.path))) return true;
   return /^\/bingo\/[a-z]+$/.test(req.path);
 }
 
 function accessGate(req, res, next) {
+  if (!hostOk(req)) return res.status(403).json({ error: 'Forbidden host' });
   if (!originOk(req)) return res.status(403).json({ error: 'Forbidden origin' });
   if (isLocal(req)) return next();
 
@@ -85,7 +116,7 @@ function accessGate(req, res, next) {
 }
 
 function wsAllowed({ req }) {
-  return originOk(req) && (isLocal(req) || keyMatches(cookieKey(req)));
+  return hostOk(req) && originOk(req) && (isLocal(req) || keyMatches(cookieKey(req)));
 }
 
 const app    = express();

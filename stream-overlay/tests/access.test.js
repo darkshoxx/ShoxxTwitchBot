@@ -49,7 +49,8 @@ let server;
 
 before(async () => {
   server = spawn(process.execPath, ['-r', path.join(__dirname, 'preload.js'), 'server.js'], {
-    cwd: OVERLAY_DIR, env: { ...process.env, OVERLAY_KEY: KEY }, stdio: 'ignore',
+    cwd: OVERLAY_DIR, env: { ...process.env, OVERLAY_KEY: KEY, OVERLAY_HOSTS: 'Stream-PC.example, other.example' },
+    stdio: 'ignore',
   });
   for (let attempt = 0; attempt < 50; attempt++) {
     if ((await request(LOCAL, 'GET', '/layout')).status === 200) return;
@@ -90,6 +91,37 @@ for (const [name, method, urlPath, headers, expected] of localChecks) {
     assert.equal((await request(LOCAL, method, urlPath, headers)).status, expected);
   });
 }
+
+// ── which names the server answers to ─────────────────────────────────────────
+// A foreign web address can be made to point at this PC (DNS rebinding). Its requests then
+// come from this PC and carry a matching Origin, so only the Host name gives them away.
+const REBOUND = { Host: `evil.example:${PORT}`, Origin: `http://evil.example:${PORT}` };
+const hostChecks = [
+  ['localhost', { Host: `localhost:${PORT}` }, 200],
+  ['LOCALHOST in capitals', { Host: `LOCALHOST:${PORT}` }, 200],
+  ['the IPv6 loopback address', { Host: `[::1]:${PORT}` }, 200],
+  ['the PC\'s own name', { Host: `${os.hostname()}:${PORT}` }, 200],
+  ['the PC\'s own name with .local', { Host: `${os.hostname()}.local:${PORT}` }, 200],
+  ['a name from OVERLAY_HOSTS', { Host: `stream-pc.example:${PORT}` }, 200],
+  ['a name without a port', { Host: 'localhost' }, 200],
+  ['a foreign name', { Host: `evil.example:${PORT}` }, 403],
+  ['a foreign name with a matching origin (DNS rebinding)', REBOUND, 403],
+  ['a foreign name that starts like an own one', { Host: `localhost.evil.example:${PORT}` }, 403],
+  ['a foreign address', { Host: `203.0.113.7:${PORT}` }, 403],
+  ['an own name with another port', { Host: 'localhost:1234' }, 403],
+];
+for (const [name, headers, expected] of hostChecks) {
+  test(`this PC: a request addressed to ${name} gets ${expected}`, async () => {
+    assert.equal((await request(LOCAL, 'POST', '/bingo/clear', headers)).status, expected);
+  });
+}
+test('this PC: WebSocket addressed to a foreign name is refused', async () => {
+  assert.equal(await webSocket(LOCAL, REBOUND), 'refused 401');
+});
+test('other device, with key: a request addressed to a foreign name is refused', LAN ? {} : { skip: 'no network address' }, async () => {
+  const headers = { Cookie: `overlay_key=${KEY}`, Host: `evil.example:${PORT}` };
+  assert.equal((await request(LAN, 'GET', '/bingo/state', headers)).status, 403);
+});
 
 test('this PC: WebSocket without origin is allowed', async () => {
   assert.equal(await webSocket(LOCAL), 'open');

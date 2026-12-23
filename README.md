@@ -82,6 +82,7 @@ Create a file named `.env` in the repo root. It holds secrets and is ignored by 
 | `BROADCASTER_ID` | Twitch user ID of the channel | bot |
 | `OBS_PW` | password of the OBS WebSocket server | bot, overlay server |
 | `OVERLAY_KEY` | a long random text; lets other devices reach the bingo pages (see below) | overlay server |
+| `OVERLAY_HOSTS` | optional: more names the server answers to, comma separated, without the port (see below) | overlay server |
 | `DISCORD_TOKEN` | token of the Discord bot | `discord_scraper` |
 | `GUILD_ID` | ID of the Discord server | `discord_scraper` |
 | `DISCORD_USER_ID` | your own Discord user ID; only your reactions mark messages | `discord_scraper` |
@@ -121,6 +122,7 @@ Started this way, the server does not read `.env`. Set `OBS_PW` and `OVERLAY_KEY
 
 - Only the streaming PC itself may use the server. The Stream Deck buttons call addresses such as `http://localhost:3000/queue/next`. **All button addresses must be sent as POST**; a plain web link (GET) is refused.
 - Another device, such as a tablet, can reach the bingo pages only, and only with the key. Open this once on the device: `http://<address of the PC>:3000/bingo-plugboard?key=<OVERLAY_KEY>`. The device keeps the key for a year. Without `OVERLAY_KEY` in `.env`, no other device gets in.
+- The server answers only when it is addressed by one of the PC's own names: `localhost`, `127.0.0.1`, the PC's network addresses, or its computer name (also with `.local`). Any other name in the address gets "Forbidden host". If the PC is reached under another name, for example one set in the router, add it to `OVERLAY_HOSTS` in `.env`.
 
 ### The tools
 
@@ -163,7 +165,7 @@ conda activate TwitchBot
 python -m pytest                     # 517 Python tests
 
 cd stream-overlay
-npm test                             # 45 tests of the server's access rules
+npm test                             # 59 tests of the server's access rules
 ```
 
 No test talks to Twitch, OBS or the internet, reads `.env`, or writes into the repo. A subset is picked with `-m`, for example `python -m pytest -m "fast and critical"` or `-m "not known_bug"`. A test for a bug that is known and not fixed yet goes into a `known_bugs/` folder next to the other tests of its part; at the moment there is none.
