@@ -1,8 +1,4 @@
-"""main.py: spotting spam bots, the ban countdown, and deleting messages with banned terms.
-
-The checking functions in main.py are themselves named `test_...`, so they are always
-called as `main.test_...` here and never imported by name (pytest would run them as tests).
-"""
+"""main.py: spotting spam bots, the ban countdown, and deleting messages with banned terms."""
 import pytest
 
 from shoxx_twitch_bot.bot import main
@@ -24,8 +20,8 @@ FANCY = "Ｈｅｌｌｏ ｗｏｒｌｄ ｆｒｉｅｎｄｓ"
     "visit stream-promotion.ru",
 ])
 def test_spam_phrases_are_detected(text):
-    assert main.test_for_best_viewers(text) is True
-    assert main.test_for_bot(text) is True
+    assert main.check_for_best_viewers(text) is True
+    assert main.check_for_bot(text) is True
 
 
 @pytest.mark.critical
@@ -37,24 +33,24 @@ def test_spam_phrases_are_detected(text):
     "I love the viewers here",
 ])
 def test_normal_messages_are_not_spam(text):
-    assert main.test_for_best_viewers(text) is False
-    assert main.test_for_bot(text) is False
+    assert main.check_for_best_viewers(text) is False
+    assert main.check_for_bot(text) is False
 
 
 # ── fancy-unicode check ───────────────────────────────────────────────────────
 @pytest.mark.critical
 def test_fancy_unicode_counts_only_on_a_first_message():
-    assert main.test_for_cancer(FakeMessage(FANCY, first=True)) is True
-    assert main.test_for_cancer(FakeMessage(FANCY, first=False)) is False
-    assert main.test_for_cancer(FakeMessage("hello there everyone", first=True)) is False
+    assert main.check_for_cancer(FakeMessage(FANCY, first=True)) is True
+    assert main.check_for_cancer(FakeMessage(FANCY, first=False)) is False
+    assert main.check_for_cancer(FakeMessage("hello there everyone", first=True)) is False
 
 
 def test_owner_test_switch(monkeypatch):
     owner_msg = FakeMessage(FANCY, user="DarkShoxx", first=False)
-    assert main.test_for_cancer(owner_msg) is False
+    assert main.check_for_cancer(owner_msg) is False
     monkeypatch.setattr(main, "CANCER_TEST_AS_OWNER", True)
-    assert main.test_for_cancer(owner_msg) is True
-    assert main.test_for_cancer(FakeMessage(FANCY, user="someone", first=False)) is False
+    assert main.check_for_cancer(owner_msg) is True
+    assert main.check_for_cancer(FakeMessage(FANCY, user="someone", first=False)) is False
 
 
 # ── abort flag ────────────────────────────────────────────────────────────────
@@ -65,13 +61,13 @@ def test_abort_flag_set_and_get():
 
 
 def test_abort_message_sets_the_flag(no_sleep):
-    assert run(main.test_message_for_abort(FakeMessage("ABORT"))) is True
+    assert run(main.check_message_for_abort(FakeMessage("ABORT"))) is True
     assert main.ABORT is True
     assert no_sleep == [main.BAN_TIMEOUT]
 
 
 def test_other_message_does_not_abort(no_sleep):
-    assert run(main.test_message_for_abort(FakeMessage("abort please"))) is False
+    assert run(main.check_message_for_abort(FakeMessage("abort please"))) is False
     assert main.ABORT is False
     assert no_sleep == []
 
@@ -107,7 +103,7 @@ def test_countdown_never_bans_a_returning_chatter(no_sleep):
 def test_spam_bot_is_banned_and_announced(isolated, no_sleep):
     bot = FakeBot()
     msg = FakeMessage("Best viewers on streamboo.com", user="spammer", first=True, user_id="u-77")
-    assert run(main.test_message_for_violations(bot, msg)) is True
+    assert run(main.check_message_for_violations(bot, msg)) is True
     assert bot.twitch.bans == [("broadcaster-1", "moderator-1", "u-77", "GET REKT")]
     assert {"type": "ban", "user": "spammer"} in isolated.http.events()
 
@@ -116,7 +112,7 @@ def test_spam_bot_is_banned_and_announced(isolated, no_sleep):
 def test_clean_message_is_no_violation(isolated, no_sleep):
     bot = FakeBot()
     msg = FakeMessage("hello everyone", first=True)
-    assert run(main.test_message_for_violations(bot, msg)) is False
+    assert run(main.check_message_for_violations(bot, msg)) is False
     assert bot.twitch.bans == []
     assert msg.replies == []
     assert isolated.http.calls == []
@@ -127,7 +123,7 @@ def test_aborted_countdown_bans_nobody(isolated, no_sleep):
     main.ABORT = True
     bot = FakeBot()
     msg = FakeMessage("Best viewers on streamboo.com", first=True)
-    assert run(main.test_message_for_violations(bot, msg)) is True
+    assert run(main.check_message_for_violations(bot, msg)) is True
     assert bot.twitch.bans == []
     assert isolated.http.events() == []
 
@@ -135,7 +131,7 @@ def test_aborted_countdown_bans_nobody(isolated, no_sleep):
 def test_fancy_unicode_first_message_is_a_violation(no_sleep):
     bot = FakeBot()
     msg = FakeMessage(FANCY, user="fancy", first=True, user_id="u-9")
-    assert run(main.test_message_for_violations(bot, msg)) is True
+    assert run(main.check_message_for_violations(bot, msg)) is True
     assert [ban[2] for ban in bot.twitch.bans] == ["u-9"]
 
 
@@ -143,13 +139,13 @@ def test_fancy_unicode_first_message_is_a_violation(no_sleep):
 @pytest.mark.critical
 def test_message_with_a_banned_term_is_deleted():
     bot = FakeBot()
-    run(main.test_message_for_banned_terms(bot, FakeMessage("you are a badword person", msg_id="m-5")))
+    run(main.check_message_for_banned_terms(bot, FakeMessage("you are a badword person", msg_id="m-5")))
     assert bot.twitch.deleted_messages == [("broadcaster-1", "moderator-1", "m-5")]
 
 
 def test_message_without_banned_terms_is_kept():
     bot = FakeBot()
-    run(main.test_message_for_banned_terms(bot, FakeMessage("you are a nice person")))
+    run(main.check_message_for_banned_terms(bot, FakeMessage("you are a nice person")))
     assert bot.twitch.deleted_messages == []
 
 
@@ -157,5 +153,5 @@ def test_banned_term_must_match_a_whole_word_exactly():
     # how it works today: no match inside a word, with other capitals, or with punctuation attached
     bot = FakeBot()
     for text in ("badwords", "Badword", "badword!"):
-        run(main.test_message_for_banned_terms(bot, FakeMessage(text)))
+        run(main.check_message_for_banned_terms(bot, FakeMessage(text)))
     assert bot.twitch.deleted_messages == []

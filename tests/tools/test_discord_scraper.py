@@ -1,4 +1,4 @@
-"""demo_tools/discord_scraper.py: collecting a game's data from the Discord forum and from Steam.
+"""tools/discord_scraper.py: collecting a game's data from the Discord forum and from Steam.
 
 Discord and Steam are outside services. The fakes below stand in for a Discord server
 (posts, messages, reactions, members) and for the Steam store API.
@@ -13,7 +13,7 @@ import pytest
 from shoxx_twitch_bot.tools import discord_scraper as ds
 from support import FakeResponse, run
 
-ME = 222            # the made-up USER_ID from tests/tools/conftest.py
+ME = 222            # the made-up DISCORD_USER_ID from tests/tools/conftest.py
 AUTHOR = 500
 
 

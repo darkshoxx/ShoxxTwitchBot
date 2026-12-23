@@ -59,5 +59,5 @@ def test_question_and_answer_videos_go_to_the_overlay_folder(isolated, monkeypat
 
 
 def test_type_names():
-    assert len(pokemon.poketypes) == len(set(pokemon.poketypes)) == 19
-    assert "fire" in pokemon.poketypes
+    assert len(pokemon.POKETYPES) == len(set(pokemon.POKETYPES)) == 19
+    assert "fire" in pokemon.POKETYPES

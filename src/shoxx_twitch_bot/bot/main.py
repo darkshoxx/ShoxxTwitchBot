@@ -30,7 +30,7 @@ from shoxx_twitch_bot.bot.demo_queue import (
 
 
 from shoxx_twitch_bot.paths import DATA_DIR, ENV_FILE, OVERLAY_DIR, REPO_ROOT
-from shoxx_twitch_bot.bot.pokemon import get_pokemon_type_list, poketypes
+from shoxx_twitch_bot.bot.pokemon import get_pokemon_type_list, POKETYPES
 
 try:
     import obspython as obs
@@ -52,17 +52,17 @@ if obs:
 STREAMING_SOFTWARE = "OBS"
 
 if STREAMING_SOFTWARE == "OBS":
-    from shoxx_twitch_bot.bot.websocket_module import (loom_song_dict, myst_song_dict,
-                                                       oot_song_dict, poke_vid_dict,
-                                                       shiv_song_dict, play_me, scene_dict,
+    from shoxx_twitch_bot.bot.websocket_module import (LOOM_SONG_DICT, MYST_SONG_DICT,
+                                                       OOT_SONG_DICT, POKE_VID_DICT,
+                                                       SHIV_SONG_DICT, play_me, SCENE_DICT,
                                                        toggle_webcam_active)
 # elif STREAMING_SOFTWARE == "SLOBS":
-#     from websocket_module_SLOBS import (loom_song_dict, myst_song_dict,
-#                                         oot_song_dict, play_me, poke_vid_dict,
-#                                         scene_dict, shiv_song_dict,
+#     from websocket_module_SLOBS import (LOOM_SONG_DICT, MYST_SONG_DICT,
+#                                         OOT_SONG_DICT, play_me, POKE_VID_DICT,
+#                                         SCENE_DICT, SHIV_SONG_DICT,
 #                                         toggle_webcam_active)
 
-BANFILE = os.path.join(DATA_DIR, "banned_terms.txt")
+BANFILE = os.path.join(DATA_DIR, "banned-terms.txt")
 ENV = str(ENV_FILE)
 load_dotenv(ENV)
 
@@ -75,10 +75,10 @@ BACKUP_PLAYLIST = (
     )
 
 SONG_DICTS = [
-    oot_song_dict,
-    loom_song_dict,
-    shiv_song_dict,
-    myst_song_dict,
+    OOT_SONG_DICT,
+    LOOM_SONG_DICT,
+    SHIV_SONG_DICT,
+    MYST_SONG_DICT,
 ]
 
 MUSIC_HINTS = [key + "\n" for dicti in SONG_DICTS for key, _ in dicti.items()]
@@ -214,7 +214,7 @@ def get_half_handles(current_handle: List[int], direction: str) -> List[int]:
     return half_handles_list
 
 
-def test_for_best_viewers(message: str):
+def check_for_best_viewers(message: str):
     message_stripped = message.replace('"', "").replace("'", "").replace(
         " ",
         ""
@@ -236,8 +236,8 @@ def test_for_best_viewers(message: str):
     return False
 
 
-def test_for_bot(message):
-    contains_best_viewers = test_for_best_viewers(message)
+def check_for_bot(message):
+    contains_best_viewers = check_for_best_viewers(message)
     print(f"[MAIN LOG] Bot check result for message '{message}': {contains_best_viewers}")
     return contains_best_viewers
 
@@ -247,7 +247,7 @@ def test_for_bot(message):
 CANCER_TEST_AS_OWNER = False
 
 
-def test_for_cancer(message: ChatMessage) -> bool:
+def check_for_cancer(message: ChatMessage) -> bool:
     """First message made of >80% fancy-unicode lookalike characters (see cancer_filter.py)."""
     owner_test = CANCER_TEST_AS_OWNER and message.user.name.lower() == OWNER.lower()
     if not (message.first or owner_test):
@@ -328,7 +328,7 @@ async def execute_queue_action(command_name: str, chat_bot=None, custom_arg: str
     return result
 
 
-async def test_message_for_queue(msg: ChatMessage, twitch):
+async def check_message_for_queue(msg: ChatMessage, twitch):
     """Handles all demo queue commands."""
     text  = msg.text.strip()
     parts = text.split(maxsplit=1)
@@ -380,8 +380,8 @@ async def test_message_for_queue(msg: ChatMessage, twitch):
             await push_overlay_event({"type": "log", "message": result})
 
 
-async def test_message_for_violations(bot: Chat, message: ChatMessage) -> bool:
-    is_bot = test_for_bot(message.text) or test_for_cancer(message)
+async def check_message_for_violations(bot: Chat, message: ChatMessage) -> bool:
+    is_bot = check_for_bot(message.text) or check_for_cancer(message)
     if (is_bot):
         print(f"[MAIN LOG] Violation detected in message: '{message.text}' by user: {message.user.name}")
         to_ban = await begin_ban_countdown(message)
@@ -417,7 +417,7 @@ async def on_ready(ready_event: EventData):
     await ready_event.chat.join_room(TARGET_CHANNEL)
 
 
-async def test_message_for_skip(bot: Chat, msg: ChatMessage):
+async def check_message_for_skip(bot: Chat, msg: ChatMessage):
     if (msg.text.lower() == "skip"):
         print(f"[MAIN LOG] received SKIP command from user {msg.user.name}")
         write_to_file(msg.user.name, INTERFACE)
@@ -432,7 +432,7 @@ def write_to_file(string: str, filename: str) -> None:
         file_object.write(string)
 
 
-async def test_message_for_abort(msg: ChatMessage):
+async def check_message_for_abort(msg: ChatMessage):
     if (msg.text.lower() == "abort"):
         print(f"[MAIN LOG] received ABORT command from user {msg.user.name}")
         await set_abort(True)
@@ -441,13 +441,13 @@ async def test_message_for_abort(msg: ChatMessage):
     return False
 
 
-async def test_message_for_music_hints(msg: ChatMessage):
+async def check_message_for_music_hints(msg: ChatMessage):
     if msg.text[:5] == "hints":
         print(f"[MAIN LOG] hints requested by {msg.user.name}")
         await msg.reply(f"Here are the music hints:{MUSIC_HINTS}")
 
 
-async def test_message_for_filter(msg: ChatMessage):
+async def check_message_for_filter(msg: ChatMessage):
     text = msg.text.strip()
     if text.lower() == "!ascii":
         print(f"[MAIN LOG] ASCII filter params requested by {msg.user.name}")
@@ -520,7 +520,7 @@ async def get_abort():
     return ABORT
 
 
-async def test_command(cmd: ChatCommand):
+async def reply_command(cmd: ChatCommand):
     print(f"[MAIN LOG] Received chat command: !{cmd.name} with params: {cmd.parameter}")
     if len(cmd.parameter) == 0:
         await cmd.reply('you did not tell me what to reply with')
@@ -548,21 +548,21 @@ def get_opera():
     webbrowser.get("opera")
 
 
-async def test_message_for_song(msg: ChatMessage):
+async def check_message_for_song(msg: ChatMessage):
     clean_text = msg.text.lower().replace(" ", "")
     print(f"[MAIN LOG] Testing message for song trigger: '{clean_text}'")
-    if clean_text in oot_song_dict.keys():
+    if clean_text in OOT_SONG_DICT.keys():
         print(f"[MAIN LOG] Matched OOT song: {clean_text}")
-        await play_me(oot_song_dict[clean_text], scene_dict["oot"], sleep_time=10)
-    elif clean_text in loom_song_dict.keys():
+        await play_me(OOT_SONG_DICT[clean_text], SCENE_DICT["oot"], sleep_time=10)
+    elif clean_text in LOOM_SONG_DICT.keys():
         print(f"[MAIN LOG] Matched Loom song: {clean_text}")
-        await play_me(loom_song_dict[clean_text], scene_dict["loom"], sleep_time=7)
-    elif clean_text in shiv_song_dict.keys():
+        await play_me(LOOM_SONG_DICT[clean_text], SCENE_DICT["loom"], sleep_time=7)
+    elif clean_text in SHIV_SONG_DICT.keys():
         print(f"[MAIN LOG] Matched Shivers song: {clean_text}")
-        await play_me(shiv_song_dict[clean_text], scene_dict["shiv"], sleep_time=7)
-    elif clean_text in myst_song_dict.keys():
+        await play_me(SHIV_SONG_DICT[clean_text], SCENE_DICT["shiv"], sleep_time=7)
+    elif clean_text in MYST_SONG_DICT.keys():
         print(f"[MAIN LOG] Matched Myst song: {clean_text}")
-        await play_me(myst_song_dict[clean_text], scene_dict["myst"], sleep_time=7)
+        await play_me(MYST_SONG_DICT[clean_text], SCENE_DICT["myst"], sleep_time=7)
 
 GEN_POKE_DICT = {
     1: (1, 151),
@@ -589,14 +589,14 @@ def poke_logger(dex: int):
         log_file.write(str(dex) + "\n")
 
 
-async def test_message_for_pokemon(msg: ChatMessage):
+async def check_message_for_pokemon(msg: ChatMessage):
     words = msg.text.split(" ")
     dex = None
     if "pokemon" in words or "Pokemon" in words:
         position = words.index("pokemon") if "pokemon" in words else words.index("Pokemon")
         if len(words) - 1 > position:
             next_word = words[position+1]
-            if next_word in poketypes:
+            if next_word in POKETYPES:
                 poke_type_list = await get_pokemon_type_list(next_word)
                 dex = random.sample(poke_type_list, 1)[0]
             elif len(next_word) == 4 and next_word[:3].lower() == "gen":
@@ -625,7 +625,7 @@ async def test_message_for_pokemon(msg: ChatMessage):
 #         await msg.reply("No viewerlevels!")
 
 
-async def test_message_for_banned_terms(bot: Chat, msg: ChatMessage):
+async def check_message_for_banned_terms(bot: Chat, msg: ChatMessage):
     words = msg.text.split(" ")
     with open(BANFILE) as banned_terms_file:
         content = banned_terms_file.read()
@@ -645,30 +645,30 @@ def tomtest(testword, wordlist):
     return (testword in wordlist) or (wordlist[0].lower() == testword)
 
 
-async def test_message_for_tom_scott(msg: ChatMessage):
+async def check_message_for_tom_scott(msg: ChatMessage):
     tomwords = ["tom", "scott"]
     words = msg.text.split(" ")
     if words[0].lower() == "where":
         print("WHERE MSG for tom scott")
-        await play_me(None, scene_dict["where"], sleep_time=5)
+        await play_me(None, SCENE_DICT["where"], sleep_time=5)
     elif words[0].lower() == "what":
         print("WHAT MSG for tom scott")
-        await play_me(None, scene_dict["what"], sleep_time=5)
+        await play_me(None, SCENE_DICT["what"], sleep_time=5)
     elif tomtest("welcome", words):
         print("WELCOME MSG for tom scott")
-        await play_me(None, scene_dict["welcome"], sleep_time=5)
+        await play_me(None, SCENE_DICT["welcome"], sleep_time=5)
     else:
         for tomword in tomwords:
             if tomtest(tomword, words):
-                await play_me(None, scene_dict["tomscott"], sleep_time=5)
+                await play_me(None, SCENE_DICT["tomscott"], sleep_time=5)
 
 
-async def test_message_for_outtake(msg: ChatMessage):
+async def check_message_for_outtake(msg: ChatMessage):
     words = msg.text.split(" ")
     if words[0].lower() == "outtake":
         if msg.user.name.lower() == "darkshoxx":
             print("Status: Outtake")
-            await play_me(None, scene_dict["outtake"], sleep_time=7)
+            await play_me(None, SCENE_DICT["outtake"], sleep_time=7)
 
 
 class InheritedBot(Chat):
@@ -676,18 +676,18 @@ class InheritedBot(Chat):
 
     async def on_message(self, msg):
         print(f"[MAIN LOG] Received message event: [{msg.room.name}] {msg.user.name}: '{msg.text}'")
-        is_invalid = await test_message_for_violations(self, msg)
-        await test_message_for_skip(self, msg)
-        await test_message_for_spin(self, msg)
+        is_invalid = await check_message_for_violations(self, msg)
+        await check_message_for_skip(self, msg)
+        await check_message_for_spin(self, msg)
         await toggle_autospin(msg=msg)
-        is_abort = await test_message_for_abort(msg)
-        await test_message_for_filter(msg)
-        await test_message_for_song(msg)
-        await test_message_for_music_hints(msg)
-        await test_message_for_pokemon(msg)
-        await test_message_for_queue(msg, _twitch)
-        await test_message_for_tom_scott(msg)
-        await test_message_for_outtake(msg)
+        is_abort = await check_message_for_abort(msg)
+        await check_message_for_filter(msg)
+        await check_message_for_song(msg)
+        await check_message_for_music_hints(msg)
+        await check_message_for_pokemon(msg)
+        await check_message_for_queue(msg, _twitch)
+        await check_message_for_tom_scott(msg)
+        await check_message_for_outtake(msg)
         print("is abort:" + str(is_abort))
         if (is_abort):
             print("ABORTED")
@@ -738,7 +738,7 @@ async def toggle_autospin(msg: ChatMessage):
             auto_spin = not auto_spin
 
 
-async def test_message_for_spin(bot: InheritedBot, msg: ChatMessage):
+async def check_message_for_spin(bot: InheritedBot, msg: ChatMessage):
     if (msg.text.lower() == "spin"):
         print("received SPIN")
         kill_inactive_players(bot)
@@ -858,7 +858,7 @@ async def run():
     chat.register_event(ChatEvent.READY, on_ready)
     chat.register_event(ChatEvent.MESSAGE, chat.on_message)
 
-    chat.register_command('reply', test_command)
+    chat.register_command('reply', reply_command)
 
     print("[MAIN LOG] Starting Chat Client...")
     chat.start()

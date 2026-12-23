@@ -1,4 +1,4 @@
-"""demo_tools/playtest_editor.py: cutting playtests out of VODs with ffmpeg.
+"""tools/playtest_editor.py: cutting playtests out of VODs with ffmpeg.
 
 ffmpeg and ffprobe are outside programs: they are replaced by a fake that records the
 command line and, for ffmpeg, writes a small output file.

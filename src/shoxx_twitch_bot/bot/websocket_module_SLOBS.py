@@ -13,7 +13,7 @@ from pyslobs import (ScenesService, SlobsConnection, SourcesService,
 logging.basicConfig(level=logging.WARNING)
 
 
-oot_song_dict = {
+OOT_SONG_DICT = {
     "<^><^>": 12,
     ">v^>v^": 11,
     "vAvA>v>v": 10,
@@ -29,25 +29,25 @@ oot_song_dict = {
     }
 
 
-loom_song_dict = {
+LOOM_SONG_DICT = {
     "eced": 2,
     "Cfgc": 1
 }
 
-shiv_song_dict = {
+SHIV_SONG_DICT = {
     "ramtabobataramba": 1,
 }
 
-myst_song_dict = {
+MYST_SONG_DICT = {
     "C1C2D#2F1A#0": 1
 }
 
-poke_vid_dict = {
+POKE_VID_DICT = {
     "question": 1,
     "answer": 2
 }
 
-scene_dict = {
+SCENE_DICT = {
     "loom": "7 1 6",
     "oot": "7 1 5",
     "shiv": "7 1 7",

@@ -1,33 +1,184 @@
 # ShoxxTwitchBot
 
-Twitch Chat Bot using the Python API
+The automation behind the darkshoxx Twitch stream. It has three parts:
 
-How To:
-plan for the future: as executable for windows / bash script for unix
-For now: Runnable Python file.
+- **Chat bot** (Python). Moderates chat, plays video clips on chat triggers, makes "Who's that Pokémon" videos on demand, spins a wheel and runs the demo queue. It runs inside OBS as a script, or on its own.
+- **Overlay server** (Node). Serves the pages OBS shows as browser sources, passes events from the bot to them, and offers buttons for a Stream Deck and a tablet.
+- **Tools** (Python and Node). Run by hand between streams: build the demo list, sync the bingo squares, cut playtest videos, collect game data from Discord and Steam, make thumbnails, upload to YouTube, render the intro and the scene transitions.
 
-This is based on the python twitch API here: `https://pytwitchapi.dev/en/stable/`
+The project is built for one streaming PC running Windows. Several folders are fixed paths on that PC (see "Known limits").
 
-1. Get Python (prefrably 3.11+ [though docs says 3.7 is fine], prefrably venv) with pip
-2. `pip install -r requirements.txt`
-3. go to `https://dev.twitch.tv/` and log in with the account you wish to speak as in chat (could be your user account, or a designated bot account). Said account needs to have 2FA active (go to creater dashboard + settings to set up 2FA)
-4. Navigate to your console, "Register New Application"
-5. Fill in details of the app:
-   - Give it a swanky name,
-   - add `http://localhost:17563` to the redirect URLS
-   - set Category: ChatBot
-   - set Client Type Confidential
-   - (if neccessary, appease the reCAPTCHA)
-6. Go to Manage Application, get ClientID and create a new Client Secret.
-7. Save both in a .env file in the same folder as main.py with the syntax:
+## Folder layout
 
-```text
-CLIENT_ID = "BUNCHANUMBERS"
-CLIENT_SECRED = "BUNCHALETTERS"
+```
+ShoxxTwitchBot/
+├── obs_script.py              the file OBS loads; hands over to the bot
+├── pyproject.toml             Python project file: version, dependencies, test settings
+├── src/shoxx_twitch_bot/
+│   ├── paths.py               where the repo's folders are
+│   ├── bot/                   the chat bot
+│   └── tools/                 the Python tools
+├── data/                      files the programs read and write (see "Data files")
+│   └── example/               small made-up samples of those files
+├── stream-overlay/
+│   ├── server.js              the overlay server
+│   ├── overlays/              one HTML page per overlay or control panel
+│   ├── public/                what the pages load: style sheets, scripts, masks, videos
+│   ├── render-tools/          intro-gen/ and transitions/, the two Node render tools
+│   └── tests/
+├── external/WhoDisPokemon/    git submodule: makes the Pokémon videos
+├── tests/                     Python tests: bot/ and tools/
+└── code_review/               reports of the code review
 ```
 
-8. In main.py remove the "\_BFTD" from the client ID and Secret in the lines below `load_dotenv`
+The rule: each part has its own folder; data lives in `data/` and never in a folder the server hands out; the top level holds only files that concern the whole project.
 
-TODO:
+## What you need
 
-- pokemon functionality to say "pokemon fire"
+| Program | Version in use | Needed for |
+|---|---|---|
+| Python | 3.10 (conda environment `TwitchBot`) | bot and tools. OBS must be set to use the same Python. |
+| Node.js | 24 or later | overlay server and render tools |
+| OBS Studio, with its WebSocket server on port 4455 | 32.2.1, 64 bit | bot and overlay server |
+| ffmpeg and ffprobe, on the PATH | | Pokémon videos, playtest videos, render tools |
+| LiveSplit, with LiveSplit Server on port 16834 | 1.8.37 | the LiveSplit overlay |
+
+While running, the project talks to Twitch, StreamElements, the PokéAPI, Google Fonts, and for the tools Discord, Steam, bingobaker and YouTube.
+
+## Set-up
+
+```
+git clone --recurse-submodules https://github.com/darkshoxx/ShoxxTwitchBot.git
+cd ShoxxTwitchBot
+
+conda activate TwitchBot
+pip install -e .
+pip install -e external/WhoDisPokemon
+
+cd stream-overlay
+npm ci
+```
+
+For the tests add `pip install -e .[testing]`. For the render tools run `npm ci` in `stream-overlay/render-tools/transitions/` and in `stream-overlay/render-tools/intro-gen/`.
+
+### Twitch application
+
+The bot speaks through a Twitch application that you register once.
+
+1. Log in at <https://dev.twitch.tv/> with the account the bot should speak as. The account needs two-factor authentication.
+2. In the console choose "Register Your Application": any name, redirect URL `http://localhost:17563`, category "Chat Bot", client type "Confidential".
+3. Under "Manage" copy the client ID and create a client secret. Both go into `.env` (next section).
+
+The first start opens a browser window to approve the bot. The login is then kept in `user_token.json` in the repo root.
+
+### Settings: the `.env` file
+
+Create a file named `.env` in the repo root. It holds secrets and is ignored by version control. Write one `NAME=value` per line.
+
+| Name | What it is | Used by |
+|---|---|---|
+| `CLIENT_ID_SHOXX`, `CLIENT_SECRET_SHOXX` | client ID and secret of the Twitch application | bot |
+| `BROADCASTER_ID` | Twitch user ID of the channel | bot |
+| `OBS_PW` | password of the OBS WebSocket server | bot, overlay server |
+| `OPERA_PATH` | full path of the browser the bot opens links in | bot |
+| `OVERLAY_KEY` | a long random text; lets other devices reach the bingo pages (see below) | overlay server |
+| `DISCORD_TOKEN` | token of the Discord bot | `discord_scraper` |
+| `GUILD_ID` | ID of the Discord server | `discord_scraper` |
+| `DISCORD_USER_ID` | your own Discord user ID; only your reactions mark messages | `discord_scraper` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_SECRET` | client ID and secret of a Google OAuth client of type "Desktop app" | `upload_playtests` |
+
+A second bot account can be set with `CLIENT_ID_BFTD`, `CLIENT_SECRET_BFTD` and `MODERATOR_ID`; which account is used is the constant `BOT_ACCOUNT` in `bot/main.py`.
+
+The Google login of `upload_playtests` is kept in `token.json` in the repo root.
+
+## Running
+
+### The stream, in OBS
+
+In OBS open Tools > Scripts and add `obs_script.py` from the repo root. When the script loads, it starts the overlay server in its own window and then the bot. Removing the script, or closing OBS, stops both.
+
+The server window lists every page and button address. The pages are added in OBS as browser sources, for example `http://localhost:3000/alerts`.
+
+### The bot without OBS
+
+```
+conda activate TwitchBot
+python -m shoxx_twitch_bot.bot.main
+```
+
+Press Enter to stop it. Started this way, the bot does not start the overlay server.
+
+### The overlay server on its own
+
+```
+cd stream-overlay
+node server.js
+```
+
+Started this way, the server does not read `.env`. Set `OBS_PW` and `OVERLAY_KEY` in the shell first if they are needed.
+
+### Stream Deck and tablet
+
+- Only the streaming PC itself may use the server. The Stream Deck buttons call addresses such as `http://localhost:3000/queue/next`. **All button addresses must be sent as POST**; a plain web link (GET) is refused.
+- Another device, such as a tablet, can reach the bingo pages only, and only with the key. Open this once on the device: `http://<address of the PC>:3000/bingo-plugboard?key=<OVERLAY_KEY>`. The device keeps the key for a year. Without `OVERLAY_KEY` in `.env`, no other device gets in.
+
+### The tools
+
+All Python tools run in the same environment, from the repo root:
+
+| Command | What it does |
+|---|---|
+| `python -m shoxx_twitch_bot.tools.files_writer` | Builds `data/files.txt`, the list of today's demos, from the shortcut folder on the Desktop. Has no options and writes at once. |
+| `python -m shoxx_twitch_bot.tools.sync_bingo_labels` | Downloads the bingo squares from bingobaker into `data/bingo-labels.txt` and tells the running server to reload them. `--dry-run` shows the difference only. |
+| `python -m shoxx_twitch_bot.tools.playtest_editor` | Cuts the playtests listed in `Timestamps.csv` out of the stream recordings and adds intro and outro. `--dry-run` shows the plan. |
+| `python -m shoxx_twitch_bot.tools.discord_scraper --csv` | Collects each game's data from the Discord forum and from Steam. |
+| `python -m shoxx_twitch_bot.tools.make_thumbnails` | Turns the Steam images into YouTube thumbnails. |
+| `python -m shoxx_twitch_bot.tools.upload_playtests` | Uploads the cut videos to YouTube. `--dry-run` uploads nothing; `--limit 1` uploads one. |
+
+Each of the last five explains its options with `--help`.
+
+The two Node tools:
+
+- `stream-overlay/render-tools/intro-gen/`: `node intro/render.mjs` renders the intro video; `node intro/render.mjs --serve` shows a live preview. It uses the overlay's own colours from `stream-overlay/public/css/tokens.css`.
+- `stream-overlay/render-tools/transitions/`: `node capture.js` renders the scene transition as a `.webm` file for OBS. The rendered files are not kept in version control.
+
+## Data files
+
+Everything is in `data/`. `data/example/` shows the format of each file.
+
+| File | Who writes it | Kept in version control |
+|---|---|---|
+| `banned-terms.txt` | you, by hand: one banned word per line, **no empty line at the end** | yes |
+| `bingo-labels.txt` | `sync_bingo_labels` (the previous version is kept as `.bak`) | yes |
+| `files.txt` | `files_writer` | no |
+| `current-queue.json` | the bot: the demo queue as it is now | no |
+| `done.txt` | the bot: the demos that were played | no |
+| `pokelog.txt` | the bot: the Pokémon that were asked for | no |
+
+The video clips are in `stream-overlay/public/assets/videos/` and are not kept in version control.
+
+## Tests
+
+```
+conda activate TwitchBot
+python -m pytest                     # 500 Python tests
+
+cd stream-overlay
+npm test                             # 44 tests of the server's access rules
+```
+
+No test talks to Twitch, OBS or the internet, reads `.env`, or writes into the repo. A subset is picked with `-m`, for example `python -m pytest -m "fast and critical"` or `-m "not known_bug"`. The tests under `known_bugs/` describe bugs that are known and not fixed yet.
+
+Coverage: `python -m coverage run -m pytest`, then `python -m coverage report`.
+
+## Known limits
+
+- Windows only: the bot uses Windows interfaces to find and switch windows.
+- Fixed paths on the streaming PC are written into the code: the demo shortcut folder on the Desktop (`bot/demo_queue.py`, `tools/files_writer.py`), the video folders on drive D: (`tools/playtest_editor.py`, `tools/playtest_paths.py`), and a file of the separate project Alt-Tab-Randomizer (`bot/main.py`).
+- The overlay server speaks plain HTTP. Use it on the home network only.
+
+## More
+
+- `CHANGELOG.md` lists what changed in each version.
+- `code_review/` holds the reports of the code review this repo is going through.
+- Licence: MIT, see `LICENSE`.

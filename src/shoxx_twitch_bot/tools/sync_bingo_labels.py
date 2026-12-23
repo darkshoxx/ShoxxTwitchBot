@@ -87,7 +87,7 @@ def extract_labels(page: str) -> list[str]:
 def read_existing(path: Path) -> list[str]:
     if not path.exists():
         return []
-    return [l.strip() for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    return [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 def write_atomic(path: Path, labels: list[str]):
@@ -132,13 +132,13 @@ def main() -> int:
         return 1
 
     old = read_existing(args.out)
-    added = [l for l in labels if l not in set(old)]
-    removed = [l for l in old if l not in set(labels)]
+    added = [label for label in labels if label not in set(old)]
+    removed = [label for label in old if label not in set(labels)]
     print(f"{len(labels)} labels on bingobaker, {len(old)} in {args.out.name}")
-    for l in added:
-        print(f"  + {l}")
-    for l in removed:
-        print(f"  - {l}")
+    for label in added:
+        print(f"  + {label}")
+    for label in removed:
+        print(f"  - {label}")
     if old == labels:
         print("already up to date, nothing written")
         return 0

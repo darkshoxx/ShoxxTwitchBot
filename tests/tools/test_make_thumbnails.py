@@ -1,4 +1,4 @@
-"""demo_tools/make_thumbnails.py: Steam images become 1280x720 YouTube thumbnails.
+"""tools/make_thumbnails.py: Steam images become 1280x720 YouTube thumbnails.
 
 Pillow and numpy do the real work here; only the folders are temporary.
 """

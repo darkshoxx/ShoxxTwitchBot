@@ -11,7 +11,7 @@ OUTPUT_FOLDER = VIDEOS_DIR / "Pokemon"
 OUTPUT_QUESTION = os.path.join(OUTPUT_FOLDER, "question.mp4")
 OUTPUT_ANSWER = os.path.join(OUTPUT_FOLDER, "answer.mp4")
 
-poketypes = [
+POKETYPES = [
     "normal",
     "fighting",
     "flying",

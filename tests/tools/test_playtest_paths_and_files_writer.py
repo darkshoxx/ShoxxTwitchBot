@@ -1,4 +1,4 @@
-"""demo_tools/playtest_paths.py (matching games to scraped data) and demo_tools/files_writer.py."""
+"""tools/playtest_paths.py (matching games to scraped data) and tools/files_writer.py."""
 import importlib
 import sys
 from pathlib import Path

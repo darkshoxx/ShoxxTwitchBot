@@ -35,12 +35,12 @@ def queued_pokemon(monkeypatch):
 
 # ── skip ──────────────────────────────────────────────────────────────────────
 def test_skip_writes_the_user_name_for_the_randomizer(isolated, no_sleep):
-    assert run(main.test_message_for_skip(FakeBot(), FakeMessage("SKIP", user="alice"))) is True
+    assert run(main.check_message_for_skip(FakeBot(), FakeMessage("SKIP", user="alice"))) is True
     assert (isolated.tmp / "interface.txt").read_text() == "alice"
 
 
 def test_other_text_is_no_skip(isolated, no_sleep):
-    assert run(main.test_message_for_skip(FakeBot(), FakeMessage("skip this"))) is False
+    assert run(main.check_message_for_skip(FakeBot(), FakeMessage("skip this"))) is False
     assert not (isolated.tmp / "interface.txt").exists()
 
 
@@ -54,7 +54,7 @@ def test_write_to_file_replaces_the_content(tmp_path):
 # ── music hints and songs ─────────────────────────────────────────────────────
 def test_hints_lists_every_song_code():
     msg = FakeMessage("hints please")
-    run(main.test_message_for_music_hints(msg))
+    run(main.check_message_for_music_hints(msg))
     assert len(msg.replies) == 1
     for code in ("<^><^>", "eced", "ramtabobataramba", "c1c2d#2f1a#0"):
         assert code in msg.replies[0]
@@ -62,7 +62,7 @@ def test_hints_lists_every_song_code():
 
 def test_no_hints_for_other_messages():
     msg = FakeMessage("any hints?")
-    run(main.test_message_for_music_hints(msg))
+    run(main.check_message_for_music_hints(msg))
     assert msg.replies == []
 
 
@@ -74,19 +74,19 @@ def test_no_hints_for_other_messages():
     ("c1 c2 d#2 f1 a#0", "Myst/Piano2.mp4", "7 1 8", 7),
 ])
 def test_song_code_plays_its_video(played, text, video, scene, seconds):
-    run(main.test_message_for_song(FakeMessage(text)))
+    run(main.check_message_for_song(FakeMessage(text)))
     assert played == [(video, scene, seconds)]
 
 
 def test_unknown_song_code_plays_nothing(played):
-    run(main.test_message_for_song(FakeMessage("hello")))
+    run(main.check_message_for_song(FakeMessage("hello")))
     assert played == []
 
 
 # ── ASCII filter ──────────────────────────────────────────────────────────────
 def test_ascii_lists_all_parameters(isolated):
     msg = FakeMessage("!ascii")
-    run(main.test_message_for_filter(msg))
+    run(main.check_message_for_filter(msg))
     reply = msg.replies[0]
     assert reply.startswith("ASCII filter params: ")
     assert "cells_h=160 [1-320]" in reply
@@ -96,7 +96,7 @@ def test_ascii_lists_all_parameters(isolated):
 
 def test_asciidefault_resets_every_parameter(isolated):
     msg = FakeMessage("!asciidefault")
-    run(main.test_message_for_filter(msg))
+    run(main.check_message_for_filter(msg))
     assert msg.replies == ["ASCII filter reset to defaults."]
     sent = {}
     for name, data in isolated.obs.requests:
@@ -114,7 +114,7 @@ def test_asciidefault_resets_every_parameter(isolated):
 ])
 def test_filter_sets_a_value_in_obs(isolated, text, value):
     msg = FakeMessage(text)
-    run(main.test_message_for_filter(msg))
+    run(main.check_message_for_filter(msg))
     param = text.split()[1].lower()
     assert isolated.obs.requests[-1][1]["filterSettings"] == {param: value}
     assert msg.replies == [f"ASCII filter: {param} set to {value}."]
@@ -133,27 +133,27 @@ def test_filter_sets_a_value_in_obs(isolated, text, value):
 ])
 def test_filter_rejects_bad_input(isolated, text, reply):
     msg = FakeMessage(text)
-    run(main.test_message_for_filter(msg))
+    run(main.check_message_for_filter(msg))
     assert msg.replies == [reply]
     assert isolated.obs.requests == []
 
 
 def test_filter_ignores_other_messages(isolated):
     msg = FakeMessage("filter cells_h 80")
-    run(main.test_message_for_filter(msg))
+    run(main.check_message_for_filter(msg))
     assert msg.replies == [] and isolated.obs.requests == []
 
 
 # ── !reply ────────────────────────────────────────────────────────────────────
 def test_reply_command_echoes_its_text():
     cmd = FakeCommand("reply", "hello there", user="alice")
-    run(main.test_command(cmd))
+    run(main.reply_command(cmd))
     assert cmd.replies == ["alice: hello there"]
 
 
 def test_reply_command_without_text():
     cmd = FakeCommand("reply", "")
-    run(main.test_command(cmd))
+    run(main.reply_command(cmd))
     assert cmd.replies == ["you did not tell me what to reply with"]
 
 
@@ -174,7 +174,7 @@ def test_send_spin_survives_a_missing_wheel_program(isolated):
 def test_first_spin_of_a_user_succeeds(isolated):
     bot = FakeBot()
     msg = FakeMessage("SPIN", user="alice")
-    run(main.test_message_for_spin(bot, msg))
+    run(main.check_message_for_spin(bot, msg))
     assert msg.replies == ["alice Successfully redeemed SPIN"]
     assert isolated.socket.sent == [b"Spin Wheel of Ixupi"]
     assert {"type": "spin", "user": "alice"} in isolated.http.events()
@@ -185,7 +185,7 @@ def test_spin_within_a_minute_is_refused(isolated):
     bot = FakeBot()
     bot.COOLDOWN_DICT["alice"] = round(time.time()) - 20
     msg = FakeMessage("spin", user="alice")
-    run(main.test_message_for_spin(bot, msg))
+    run(main.check_message_for_spin(bot, msg))
     assert len(msg.replies) == 1
     assert msg.replies[0].startswith("alice failed SPIN, still on cooldown for ")
     assert isolated.socket.sent == []
@@ -201,7 +201,7 @@ def test_spin_after_the_cooldown_is_a_dice_roll(isolated, monkeypatch, roll, rep
     bot.COOLDOWN_DICT["alice"] = old
     monkeypatch.setattr(main.random, "sample", lambda population, k: [roll])
     msg = FakeMessage("spin", user="alice")
-    run(main.test_message_for_spin(bot, msg))
+    run(main.check_message_for_spin(bot, msg))
     assert msg.replies == replies
     assert len(isolated.socket.sent) == spins
     assert bot.COOLDOWN_DICT["alice"] > old          # the cooldown starts again either way
@@ -210,7 +210,7 @@ def test_spin_after_the_cooldown_is_a_dice_roll(isolated, monkeypatch, roll, rep
 def test_spin_ignores_other_messages(isolated):
     bot = FakeBot()
     msg = FakeMessage("spin the wheel")
-    run(main.test_message_for_spin(bot, msg))
+    run(main.check_message_for_spin(bot, msg))
     assert msg.replies == [] and bot.COOLDOWN_DICT == {}
 
 
@@ -271,14 +271,14 @@ def logged_dex(isolated):
 
 @pytest.mark.parametrize("text", ["pokemon 25", "Pokemon 25", "show me pokemon 25 now"])
 def test_pokemon_with_a_number(isolated, queued_pokemon, text):
-    run(main.test_message_for_pokemon(FakeMessage(text)))
+    run(main.check_message_for_pokemon(FakeMessage(text)))
     assert queued_pokemon == [25]
     assert logged_dex(isolated) == [25]
 
 
 def test_pokemon_of_a_generation(isolated, queued_pokemon):
     for _ in range(20):
-        run(main.test_message_for_pokemon(FakeMessage("pokemon gen2")))
+        run(main.check_message_for_pokemon(FakeMessage("pokemon gen2")))
     assert len(queued_pokemon) == 20
     assert all(152 <= dex <= 251 for dex in queued_pokemon)
 
@@ -291,21 +291,21 @@ def test_pokemon_of_a_type(isolated, queued_pokemon, monkeypatch):
         return [4, 5, 6]
 
     monkeypatch.setattr(main, "get_pokemon_type_list", fake_type_list)
-    run(main.test_message_for_pokemon(FakeMessage("pokemon fire")))
+    run(main.check_message_for_pokemon(FakeMessage("pokemon fire")))
     assert asked == ["fire"]
     assert queued_pokemon[0] in (4, 5, 6)
 
 
 @pytest.mark.parametrize("text", ["pokemon", "pokemon please", "pokemon 0", "pokemon 5000", "pokemon -3", "pokemon genx"])
 def test_pokemon_without_a_usable_number_is_random(isolated, queued_pokemon, text):
-    run(main.test_message_for_pokemon(FakeMessage(text)))
+    run(main.check_message_for_pokemon(FakeMessage(text)))
     assert len(queued_pokemon) == 1
     assert 1 <= queued_pokemon[0] <= 1024
     assert logged_dex(isolated) == queued_pokemon
 
 
 def test_message_without_the_word_pokemon_does_nothing(isolated, queued_pokemon):
-    run(main.test_message_for_pokemon(FakeMessage("I like pokemons and POKEMON")))
+    run(main.check_message_for_pokemon(FakeMessage("I like pokemons and POKEMON")))
     assert queued_pokemon == []
     assert not (isolated.tmp / "pokelog.txt").exists()
 
@@ -337,12 +337,12 @@ def test_generation_table_has_no_gaps():
     ("Scott", "7 777"),
 ])
 def test_tom_scott_words_play_a_clip(played, text, scene):
-    run(main.test_message_for_tom_scott(FakeMessage(text)))
+    run(main.check_message_for_tom_scott(FakeMessage(text)))
     assert played == [(None, scene, 5)]
 
 
 def test_no_tom_scott_clip_for_other_messages(played):
-    run(main.test_message_for_tom_scott(FakeMessage("somewhere else")))
+    run(main.check_message_for_tom_scott(FakeMessage("somewhere else")))
     assert played == []
 
 
@@ -353,9 +353,9 @@ def test_tomtest():
 
 
 def test_outtake_is_owner_only(played):
-    run(main.test_message_for_outtake(FakeMessage("outtake", user="alice")))
+    run(main.check_message_for_outtake(FakeMessage("outtake", user="alice")))
     assert played == []
-    run(main.test_message_for_outtake(FakeMessage("Outtake now", user="DarkShoxx")))
+    run(main.check_message_for_outtake(FakeMessage("Outtake now", user="DarkShoxx")))
     assert played == [(None, "7 1 9", 7)]
 
 

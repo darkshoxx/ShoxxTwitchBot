@@ -12,7 +12,7 @@ load_dotenv(ENV)
 
 OVERLAY_URL = "http://localhost:3000/event"
 
-scene_dict = {
+SCENE_DICT = {
     "loom": "7 1 6",
     "oot": "7 1 5",
     "shiv": "7 1 7",
@@ -25,7 +25,7 @@ scene_dict = {
     "tomscott": "7 777"
 }
 
-oot_song_dict = {
+OOT_SONG_DICT = {
     "<^><^>":    "OOT/ZelLul.mp4",
     ">v^>v^":    "OOT/SunSon.mp4",
     "vava>v>v":  "OOT/BolFir.mp4",
@@ -40,20 +40,20 @@ oot_song_dict = {
     ">av>av":    "OOT/SonTin.mp4",
 }
 
-loom_song_dict = {
+LOOM_SONG_DICT = {
     "eced": "Loom/open.mp4",
     "cfgc": "Loom/transcend.mp4",
 }
 
-shiv_song_dict = {
+SHIV_SONG_DICT = {
     "ramtabobataramba": "Shivers/Drums.mp4",
 }
 
-myst_song_dict = {
+MYST_SONG_DICT = {
     "c1c2d#2f1a#0": "Myst/Piano2.mp4",
 }
 
-poke_vid_dict = {
+POKE_VID_DICT = {
     "question": "Pokemon/question.mp4",
     "answer":   "Pokemon/answer.mp4",
 }
@@ -146,7 +146,7 @@ async def _video_consumer():
                 await asyncio.sleep(0.5)
 
                 # Push Question Video
-                q_src = f"/assets/videos/{poke_vid_dict['question']}"
+                q_src = f"/assets/videos/{POKE_VID_DICT['question']}"
                 print(f"[WS LOG] Pushing question video alert: {q_src}")
                 await push_overlay_event({"type": "video", "src": q_src, "duration": POKE_QUEST_WAIT})
 
@@ -160,7 +160,7 @@ async def _video_consumer():
                 await asyncio.sleep(0.5)
 
                 # Push Answer Video
-                a_src = f"/assets/videos/{poke_vid_dict['answer']}"
+                a_src = f"/assets/videos/{POKE_VID_DICT['answer']}"
                 print(f"[WS LOG] Pushing answer video alert: {a_src}")
                 await push_overlay_event({"type": "video", "src": a_src, "duration": POKE_ANS_WAIT})
                 await asyncio.sleep(10)
@@ -196,27 +196,27 @@ async def play_video(src: str, duration=None):
     _enqueue_payload({"type": "video", "src": src, "duration": duration})
 
 # async def play_oot(sequence: str):
-#     path = oot_song_dict.get(sequence)
+#     path = OOT_SONG_DICT.get(sequence)
 #     if path:
 #         await play_video(f"/assets/videos/{path}", _SLEEP["oot"])
 
 # async def play_loom(sequence: str):
-#     path = loom_song_dict.get(sequence)
+#     path = LOOM_SONG_DICT.get(sequence)
 #     if path:
 #         await play_video(f"/assets/videos/{path}", _SLEEP["loom"])
 
 # async def play_shiv(sequence: str):
-#     path = shiv_song_dict.get(sequence)
+#     path = SHIV_SONG_DICT.get(sequence)
 #     if path:
 #         await play_video(f"/assets/videos/{path}", _SLEEP["shiv"])
 
 # async def play_myst(sequence: str):
-#     path = myst_song_dict.get(sequence)
+#     path = MYST_SONG_DICT.get(sequence)
 #     if path:
 #         await play_video(f"/assets/videos/{path}", _SLEEP["myst"])
 
 # async def play_pokemon(kind: str):
-#     path = poke_vid_dict.get(kind)
+#     path = POKE_VID_DICT.get(kind)
 #     if path:
 #         await play_video(f"/assets/videos/{path}", _SLEEP["poke"])
 

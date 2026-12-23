@@ -9,15 +9,15 @@ stream-overlay/public/assets/videos/
 # Google login of upload_playtests. The second line is its place before version 1.1.1.
 /token.json
 demo_tools/token.json
-# Data written while the programs run. banned_terms.txt, bingo-labels.txt and
+# Data written while the programs run. banned-terms.txt, bingo-labels.txt and
 # data/example/ are tracked.
 data/done.txt
-data/current_queue.json
+data/current-queue.json
 data/files.txt
 data/pokelog.txt
 *.bak
-# Rendered by stream-overlay/tools/tranisitions/capture.js
-stream-overlay/tools/tranisitions/*.webm
+# Rendered by stream-overlay/render-tools/transitions/capture.js
+stream-overlay/render-tools/transitions/*.webm
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]

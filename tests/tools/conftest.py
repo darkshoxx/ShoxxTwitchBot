@@ -12,7 +12,7 @@ import pytest
 # discord_scraper.py reads these two numbers from the environment when it is imported.
 # They are made-up values; the real ones live in .env, which the tests never load.
 os.environ["GUILD_ID"] = "111"
-os.environ["USER_ID"] = "222"
+os.environ["DISCORD_USER_ID"] = "222"
 
 from shoxx_twitch_bot.tools import discord_scraper  # noqa: E402
 from shoxx_twitch_bot.tools import make_thumbnails  # noqa: E402
@@ -53,7 +53,7 @@ def workspace(tmp_path, monkeypatch, no_outside_world):
             monkeypatch.setattr(module, name, value)
 
     playtest_editor.probe.cache_clear()
-    for secret in ("DISCORD_TOKEN", "GOOGLE_TOKEN", "GOOGLE_SECRET"):
+    for secret in ("DISCORD_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_SECRET"):
         monkeypatch.delenv(secret, raising=False)
 
     def write_csv(*rows, header=CSV_HEADER):

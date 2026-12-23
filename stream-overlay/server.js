@@ -211,7 +211,7 @@ async function setSourceVisible(sceneName, sourceName, visible) {
 app.use(accessGate);
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
-require('./replay_check')(app, async () => { if (!obs) await connectOBS(); return obs; });
+require('./replay-check')(app, async () => { if (!obs) await connectOBS(); return obs; });
 
 const overlayDir = path.join(__dirname, 'overlays');
 ['webcam','background','alerts','chat','hud','notescam','livesplit','border-4x3','border-16x9','bingo-plugboard','bingo-called','bingo-board', 'queue-overlay', 'queue-control'].forEach(name => {
@@ -281,8 +281,8 @@ app.post('/set/:source/:value', async (req, res) => {
 
 app.get('/layout', (_req, res) => res.json(layout));
 
-const fs_q = require('fs');
-const QUEUE_FILE_PATH = path.join(__dirname, '..', 'data', 'current_queue.json');
+const fsQueue = require('fs');
+const QUEUE_FILE_PATH = path.join(__dirname, '..', 'data', 'current-queue.json');
 
 // ── Queue Endpoints (Delegated Controller Model) ───────────
 

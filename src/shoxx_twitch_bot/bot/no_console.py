@@ -9,7 +9,8 @@ Why a process-wide patch: the bot's Python has no console of its own, so Windows
 opens a NEW console window for every console child process unless the caller passes
 CREATE_NO_WINDOW. pydub's decoder (audio_segment.py: subprocess.Popen) doesn't.
 
-Usage: `import no_console` as the FIRST import of the bot (pokemon.py does this).
+Usage: `from shoxx_twitch_bot.bot import no_console` as the FIRST import of the bot
+(pokemon.py does this).
 Importing it installs the patch; it does nothing on non-Windows systems.
 
 LOG_SPAWNS prints one line per child process: command + the file:line that started it.

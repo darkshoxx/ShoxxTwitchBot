@@ -24,7 +24,7 @@ def set_queue(*entries):
 
 
 def saved_queue(isolated):
-    return json.loads((isolated.tmp / "current_queue.json").read_text(encoding="utf-8"))
+    return json.loads((isolated.tmp / "current-queue.json").read_text(encoding="utf-8"))
 
 
 def write_labels(isolated, *labels):
@@ -45,7 +45,7 @@ def test_load_without_any_file_gives_an_empty_queue(isolated):
 @pytest.mark.critical
 def test_load_keeps_submissions_and_rebuilds_usuals_from_the_label_file(isolated):
     stored = [sub("alice", "Game A"), usual("Stale Demo")]
-    (isolated.tmp / "current_queue.json").write_text(json.dumps(stored), encoding="utf-8")
+    (isolated.tmp / "current-queue.json").write_text(json.dumps(stored), encoding="utf-8")
     write_labels(isolated, "Demo One", "", "  Demo Two  ")
     dq.load_queue()
     assert dq._queue == [sub("alice", "Game A"), usual("Demo One"), usual("Demo Two")]
@@ -53,7 +53,7 @@ def test_load_keeps_submissions_and_rebuilds_usuals_from_the_label_file(isolated
 
 
 def test_load_with_a_broken_file_starts_empty(isolated):
-    (isolated.tmp / "current_queue.json").write_text("{not json", encoding="utf-8")
+    (isolated.tmp / "current-queue.json").write_text("{not json", encoding="utf-8")
     dq.load_queue()
     assert dq._queue == []
 
@@ -61,7 +61,7 @@ def test_load_with_a_broken_file_starts_empty(isolated):
 def test_save_keeps_special_characters_readable(isolated):
     set_queue(usual("Pokémon ünïcode"))
     dq._save()
-    assert "Pokémon ünïcode" in (isolated.tmp / "current_queue.json").read_text(encoding="utf-8")
+    assert "Pokémon ünïcode" in (isolated.tmp / "current-queue.json").read_text(encoding="utf-8")
 
 
 def test_reload_labels_reports_the_counts(isolated):

@@ -1,5 +1,5 @@
 /**
- * stream-overlay/replay_check.js
+ * stream-overlay/replay-check.js
  *
  * POST /replay/check
  *   Runs the whole replay-check sequence server-side over the existing obs-websocket

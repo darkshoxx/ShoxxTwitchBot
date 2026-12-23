@@ -17,7 +17,7 @@ import webbrowser
 
 from shoxx_twitch_bot.paths import DATA_DIR
 
-QUEUE_FILE  = os.path.join(DATA_DIR, "current_queue.json")
+QUEUE_FILE  = os.path.join(DATA_DIR, "current-queue.json")
 DONE_FILE   = os.path.join(DATA_DIR, "done.txt")
 LABELS_FILE = os.path.join(DATA_DIR, "files.txt")
 
@@ -50,7 +50,7 @@ def _load_usual_labels() -> list[str]:
     if not os.path.exists(LABELS_FILE):
         return []
     with open(LABELS_FILE, encoding="utf-8") as f:
-        return [l.strip() for l in f if l.strip()]
+        return [line.strip() for line in f if line.strip()]
 
 
 def _rebuild_usuals():

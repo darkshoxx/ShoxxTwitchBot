@@ -12,8 +12,10 @@ VOD filenames look like "<index> <flags...> <dd-mm-yy>.mp4", e.g. "10 B P 13-10-
   - last whitespace-separated part   = date        (must equal "Date")
   - parts in between                 = flags       (must contain "P")
 
-upload_playtests.py imports the configuration and helpers from this file, so keep
-both scripts in the same folder.
+upload_playtests.py imports the configuration and helpers from this file.
+
+    python -m shoxx_twitch_bot.tools.playtest_editor --dry-run    # show what would be cut
+    python -m shoxx_twitch_bot.tools.playtest_editor              # cut everything pending
 """
 
 import argparse

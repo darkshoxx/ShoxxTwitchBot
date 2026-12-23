@@ -11,8 +11,6 @@ exists (and is newer) are skipped unless you pass --force.
     python -m shoxx_twitch_bot.tools.make_thumbnails            # everything new
     python -m shoxx_twitch_bot.tools.make_thumbnails --force    # redo everything (after changing the look below)
     python -m shoxx_twitch_bot.tools.make_thumbnails --only "Slag Run"    # only files whose name contains this
-
-    pip install pillow numpy
 """
 
 import argparse

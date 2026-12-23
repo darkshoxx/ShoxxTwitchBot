@@ -1,4 +1,4 @@
-"""demo_tools/upload_playtests.py: uploading the cut playtests to YouTube.
+"""tools/upload_playtests.py: uploading the cut playtests to YouTube.
 
 YouTube, the Google login and ffmpeg are outside services / programs. The fake YouTube
 client below records every request; nothing is uploaded anywhere.
@@ -277,7 +277,7 @@ def test_new_browser_login_when_needed(google, workspace, monkeypatch, stored):
         workspace.token.write_text("{}", encoding="utf-8")
         google.stored = (FakeCreds(valid=False, expired=True, refresh_error=RefreshError("invalid_grant"))
                          if stored == "rejected" else FakeCreds(scopes=[up.UPLOAD_SCOPE]))
-    monkeypatch.setenv("GOOGLE_TOKEN", "made-up-id")
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "made-up-id")
     monkeypatch.setenv("GOOGLE_SECRET", "made-up-secret")
     assert up.get_service() == "youtube-service"
     assert google.flows == [("made-up-id", up.SCOPES)]
@@ -285,7 +285,7 @@ def test_new_browser_login_when_needed(google, workspace, monkeypatch, stored):
 
 
 def test_login_without_client_id_stops_the_run(google):
-    with pytest.raises(up.StopRun, match="GOOGLE_TOKEN / GOOGLE_SECRET not found"):
+    with pytest.raises(up.StopRun, match="GOOGLE_CLIENT_ID / GOOGLE_SECRET not found"):
         up.get_service()
 
 

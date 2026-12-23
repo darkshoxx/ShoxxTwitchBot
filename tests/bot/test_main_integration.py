@@ -32,7 +32,7 @@ def sub(user, game=None, weight=False):
 # ── queue commands typed in chat ──────────────────────────────────────────────
 def test_enter_while_closed(isolated):
     msg = FakeMessage("!enter", user="alice")
-    run(main.test_message_for_queue(msg, None))
+    run(main.check_message_for_queue(msg, None))
     assert msg.replies == ["The queue is currently closed."]
     assert dq._queue == []
 
@@ -44,10 +44,10 @@ def test_viewer_enters_and_names_the_game_in_a_second_message(isolated):
     name = FakeMessage("Blue Prince", user="alice")
 
     async def scenario():
-        first = asyncio.create_task(main.test_message_for_queue(enter, None))
+        first = asyncio.create_task(main.check_message_for_queue(enter, None))
         while "alice" not in dq._pending_reply:
             await asyncio.sleep(0)
-        await main.test_message_for_queue(name, None)        # taken as the game name, not as a command
+        await main.check_message_for_queue(name, None)        # taken as the game name, not as a command
         await first
 
     run(scenario())
@@ -55,7 +55,7 @@ def test_viewer_enters_and_names_the_game_in_a_second_message(isolated):
                              "@alice Submission recorded: Blue Prince"]
     assert name.replies == []
     assert [(e["user"], e["game"]) for e in dq._queue] == [("alice", "Blue Prince")]
-    saved = json.loads((isolated.tmp / "current_queue.json").read_text(encoding="utf-8"))
+    saved = json.loads((isolated.tmp / "current-queue.json").read_text(encoding="utf-8"))
     assert saved[0]["game"] == "Blue Prince"
 
 
@@ -63,7 +63,7 @@ def test_leave_updates_the_category_for_the_new_top_entry(isolated):
     dq._queue[:] = [sub("alice", "A1"), usual("Demo")]
     twitch = FakeTwitch({"demo": [FakeCategory("4", "Demo")]})
     msg = FakeMessage("!leave", user="alice")
-    run(main.test_message_for_queue(msg, twitch))
+    run(main.check_message_for_queue(msg, twitch))
     assert msg.replies == ["@alice Removed all your submissions from the queue."]
     assert twitch.category_changes == [("broadcaster-1", "4")]
     assert log_messages(isolated)[0].startswith("Category set to 'Demo'.")
@@ -71,21 +71,21 @@ def test_leave_updates_the_category_for_the_new_top_entry(isolated):
 
 def test_leave_on_an_empty_queue(isolated):
     msg = FakeMessage("!leave", user="alice")
-    run(main.test_message_for_queue(msg, FakeTwitch()))
+    run(main.check_message_for_queue(msg, FakeTwitch()))
     assert msg.replies == ["@alice You're not in the queue."]
     assert isolated.http.events() == []
 
 
 def test_bingo_link_is_posted(isolated):
     msg = FakeMessage("!bingo", user="alice")
-    run(main.test_message_for_queue(msg, None))
+    run(main.check_message_for_queue(msg, None))
     assert msg.replies == ["Generate your bingo card here: https://bingobaker.com#6ab178cff57bd77c"]
 
 
 def test_viewers_may_ask_for_current_and_peek(isolated):
     dq._queue[:] = [usual("One"), usual("Two")]
-    run(main.test_message_for_queue(FakeMessage("!current", user="alice"), None))
-    run(main.test_message_for_queue(FakeMessage("!peek", user="alice"), None))
+    run(main.check_message_for_queue(FakeMessage("!current", user="alice"), None))
+    run(main.check_message_for_queue(FakeMessage("!peek", user="alice"), None))
     assert log_messages(isolated) == ["Current: [Usual] One", "Next up: [Usual] Two"]
 
 
@@ -94,7 +94,7 @@ def test_viewers_may_ask_for_current_and_peek(isolated):
 def test_owner_commands_are_ignored_for_viewers(isolated, command):
     dq._queue[:] = [usual("One"), usual("Two")]
     main._twitch = FakeTwitch()
-    run(main.test_message_for_queue(FakeMessage(command, user="alice"), main._twitch))
+    run(main.check_message_for_queue(FakeMessage(command, user="alice"), main._twitch))
     assert dq._queue == [usual("One"), usual("Two")]
     assert isolated.http.calls == []
     assert main._twitch.category_changes == []
@@ -105,7 +105,7 @@ def test_owner_moves_the_queue_on_with_next(isolated):
     (isolated.tmp / "files.txt").write_text("One\nTwo\n", encoding="utf-8")
     dq._queue[:] = [usual("One"), usual("Two")]
     main._twitch = FakeTwitch({"two": [FakeCategory("2", "Two")]})
-    run(main.test_message_for_queue(FakeMessage("!next", user="DarkShoxx"), main._twitch))
+    run(main.check_message_for_queue(FakeMessage("!next", user="DarkShoxx"), main._twitch))
     assert dq._queue == [usual("Two")]
     assert main._twitch.category_changes == [("broadcaster-1", "2")]
     assert log_messages(isolated)[0].startswith("Done: [Usual] One. Category set to 'Two'.")
@@ -114,13 +114,13 @@ def test_owner_moves_the_queue_on_with_next(isolated):
 
 def test_owner_sets_a_category_by_name_and_then_picks_a_candidate(isolated):
     main._twitch = FakeTwitch({"slag run": [FakeCategory("1", "Slag Run 2"), FakeCategory("2", "Slag Runner")]})
-    run(main.test_message_for_queue(FakeMessage("!set Slag Run", user="darkshoxx"), main._twitch))
+    run(main.check_message_for_queue(FakeMessage("!set Slag Run", user="darkshoxx"), main._twitch))
     assert log_messages(isolated)[-1].startswith("No exact match for 'Slag Run'.")
     # a viewer typing a number changes nothing
-    run(main.test_message_for_queue(FakeMessage("1", user="alice"), main._twitch))
+    run(main.check_message_for_queue(FakeMessage("1", user="alice"), main._twitch))
     assert main._twitch.category_changes == []
     # the owner's number is the answer
-    run(main.test_message_for_queue(FakeMessage("2", user="darkshoxx"), main._twitch))
+    run(main.check_message_for_queue(FakeMessage("2", user="darkshoxx"), main._twitch))
     assert main._twitch.category_changes == [("broadcaster-1", "2")]
     assert log_messages(isolated)[-1].startswith("Category set to 'Slag Runner'.")
 
@@ -128,7 +128,7 @@ def test_owner_sets_a_category_by_name_and_then_picks_a_candidate(isolated):
 def test_other_chat_messages_do_not_touch_the_queue(isolated):
     dq._queue[:] = [usual("One")]
     msg = FakeMessage("hello chat", user="alice")
-    run(main.test_message_for_queue(msg, None))
+    run(main.check_message_for_queue(msg, None))
     assert msg.replies == [] and isolated.http.calls == [] and dq._queue == [usual("One")]
 
 
@@ -463,7 +463,7 @@ def test_run_starts_everything_and_cleans_up_when_stopped(isolated, no_sleep, mo
     assert bound == [main.TOKEN_FILE]
     assert chat.started and chat.stopped and twitch.closed
     assert main.ChatEvent.READY in chat.events and main.ChatEvent.MESSAGE in chat.events
-    assert chat.commands == {"reply": main.test_command}
+    assert chat.commands == {"reply": main.reply_command}
     assert isolated.opened_urls == [main.SE_ACTIVITY_FEED_URL, main.BACKUP_PLAYLIST]
     assert len(isolated.obs.requests) == 2                        # the webcam button, pressed twice
     assert isolated.http.ws_connects >= 1

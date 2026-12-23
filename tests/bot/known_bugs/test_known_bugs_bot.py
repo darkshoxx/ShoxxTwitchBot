@@ -36,7 +36,7 @@ def test_kb02_pokemon_1025_cannot_be_requested(queued_pokemon):
     """NOW: "pokemon 1025" is treated as out of range and replaced by a random one from 1..1024.
     CORRECT: 1025 (Pecharunt) is the last Pokémon in the table and should be shown."""
     for _ in range(30):
-        run(main.test_message_for_pokemon(FakeMessage("pokemon 1025")))
+        run(main.check_message_for_pokemon(FakeMessage("pokemon 1025")))
     assert 1025 not in queued_pokemon
     assert all(1 <= dex <= 1024 for dex in queued_pokemon)
 
@@ -46,7 +46,7 @@ def test_kb03_unknown_generation_crashes_the_message_handler(queued_pokemon, tex
     message is skipped (queue commands, the chat overlay).
     CORRECT: an unknown generation gives a random Pokémon, like any other unusable word."""
     with pytest.raises(KeyError):
-        run(main.test_message_for_pokemon(FakeMessage(text)))
+        run(main.check_message_for_pokemon(FakeMessage(text)))
     assert queued_pokemon == []
 
 
@@ -59,7 +59,7 @@ def test_kb04_pokemon_type_without_results_crashes(queued_pokemon, monkeypatch):
 
     monkeypatch.setattr(main, "get_pokemon_type_list", empty_list)
     with pytest.raises(ValueError):
-        run(main.test_message_for_pokemon(FakeMessage("pokemon shadow")))
+        run(main.check_message_for_pokemon(FakeMessage("pokemon shadow")))
     assert queued_pokemon == []
 
 
@@ -67,20 +67,20 @@ def test_kb05_spam_with_the_channel_name_in_front_is_not_detected():
     """NOW: the list BAD_WITH_APPENDAGE ("darkshoxx" + spam phrase) can never match, because
     the message is cut to 11 characters before it is compared with the 20-character entries.
     CORRECT: "@darkshoxx Best viewers ..." is detected like "Best viewers ..."."""
-    assert main.test_for_best_viewers("Best viewers for your stream, cheap") is True
-    assert main.test_for_best_viewers("@darkshoxx Best viewers for your stream, cheap") is False
-    assert main.test_for_best_viewers("darkshoxx Best viewers for your stream, cheap") is False
+    assert main.check_for_best_viewers("Best viewers for your stream, cheap") is True
+    assert main.check_for_best_viewers("@darkshoxx Best viewers for your stream, cheap") is False
+    assert main.check_for_best_viewers("darkshoxx Best viewers for your stream, cheap") is False
     assert all(len(entry) > 11 for entry in main.BAD_WITH_APPENDAGE)
 
 
 def test_kb06_empty_line_in_the_banned_terms_file_deletes_innocent_messages(isolated):
-    """NOW: if banned_terms.txt has an empty line (for example a newline at the end of the
+    """NOW: if banned-terms.txt has an empty line (for example a newline at the end of the
     file), every message with two spaces in a row counts as containing a banned term and
     is deleted.
     CORRECT: empty lines in the file are ignored."""
     isolated.banfile.write_text("badword\n", encoding="utf-8")         # ends with a newline
     bot = FakeBot()
-    run(main.test_message_for_banned_terms(bot, FakeMessage("hello  world", msg_id="m-1")))
+    run(main.check_message_for_banned_terms(bot, FakeMessage("hello  world", msg_id="m-1")))
     assert [deleted[2] for deleted in bot.twitch.deleted_messages] == ["m-1"]
 
 
@@ -89,7 +89,7 @@ def test_kb07_message_with_two_banned_terms_is_deleted_twice():
     is already gone (Twitch answers with an error that is not handled).
     CORRECT: delete once and stop."""
     bot = FakeBot()
-    run(main.test_message_for_banned_terms(bot, FakeMessage("badword worse", msg_id="m-1")))
+    run(main.check_message_for_banned_terms(bot, FakeMessage("badword worse", msg_id="m-1")))
     assert len(bot.twitch.deleted_messages) == 2
 
 
@@ -106,7 +106,7 @@ def test_kb09_empty_message_crashes_the_queue_handler():
     """NOW: a message that is empty after trimming raises IndexError in the queue handler.
     CORRECT: ignore it. (Twitch normally does not deliver empty messages, so this is unlikely.)"""
     with pytest.raises(IndexError):
-        run(main.test_message_for_queue(FakeMessage("   "), None))
+        run(main.check_message_for_queue(FakeMessage("   "), None))
 
 
 def test_kb11_tom_and_scott_in_one_message_play_two_clips(queued_pokemon, monkeypatch):
@@ -120,16 +120,16 @@ def test_kb11_tom_and_scott_in_one_message_play_two_clips(queued_pokemon, monkey
 
     monkeypatch.setattr(main, "play_me", fake_play_me)
     msg = FakeMessage("my favourite pokemon is tom scott")
-    run(main.test_message_for_tom_scott(msg))
-    run(main.test_message_for_pokemon(msg))
+    run(main.check_message_for_tom_scott(msg))
+    run(main.check_message_for_pokemon(msg))
     assert played == ["7 777", "7 777"]          # two clips; should be one
     assert len(queued_pokemon) == 1              # this part is already right
 
 
 def test_kb10_broken_queue_file_content_crashes_loading(isolated):
-    """NOW: current_queue.json that is valid JSON but not a list of entries (for example
+    """NOW: current-queue.json that is valid JSON but not a list of entries (for example
     after a manual edit) raises an error when the bot starts.
     CORRECT: start with an empty queue, as with a file that is not valid JSON."""
-    (isolated.tmp / "current_queue.json").write_text('{"oops": 1}', encoding="utf-8")
+    (isolated.tmp / "current-queue.json").write_text('{"oops": 1}', encoding="utf-8")
     with pytest.raises(TypeError):
         dq.load_queue()

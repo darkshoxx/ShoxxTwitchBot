@@ -11,8 +11,9 @@ public or unlisted depending on what the dev answered. Without data, the fields 
 PRIVACY_STATUS is used.
 
 Setup (once):
-    pip install google-api-python-client google-auth-oauthlib python-dotenv
-    Put the OAuth client ID and secret (type "Desktop app") in a .env file, see ENV_PATH below.
+    The packages come with the project (pip install -e .).
+    Put the OAuth client ID and secret (type "Desktop app") in the repo's .env file, as
+    GOOGLE_CLIENT_ID and GOOGLE_SECRET.
 
 Usage:
     python -m shoxx_twitch_bot.tools.upload_playtests --dry-run            # show titles/descriptions/thumbnails, upload nothing
@@ -64,7 +65,7 @@ except ImportError as e:
 
 # --- Authentication --------------------------------------------------------- #
 ENV_PATH = ENV_FILE                     # .env file containing the two variables below
-CLIENT_ID_VAR = "GOOGLE_TOKEN"          # name of the variable holding the OAuth client ID
+CLIENT_ID_VAR = "GOOGLE_CLIENT_ID"          # name of the variable holding the OAuth client ID
 CLIENT_SECRET_VAR = "GOOGLE_SECRET"     # name of the variable holding the OAuth client secret
 TOKEN_PATH = REPO_ROOT / "token.json"   # created on first login (contains a refresh token: keep it
                                         # private / out of git); delete it to log in again

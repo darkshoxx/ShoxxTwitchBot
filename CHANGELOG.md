@@ -1,7 +1,23 @@
 # Changelog
 
 All notable changes to this project are listed here, newest first.
-The version number lives in `pyproject.toml`. The `package.json` files in `stream-overlay/` and `stream-overlay/tools/tranisitions/` follow it.
+The version number lives in `pyproject.toml`. The `package.json` files in `stream-overlay/` and `stream-overlay/render-tools/transitions/` follow it.
+
+## 1.1.2 - 2026-12-23
+
+Result of code review task 7 (naming and README). Names were changed and every reference updated. No change to what the code does.
+
+### Changed
+
+- **Two settings in `.env` have new names:** `GOOGLE_TOKEN` is now `GOOGLE_CLIENT_ID`, and `USER_ID` is now `DISCORD_USER_ID`. The file has to be edited by hand.
+- Renamed folders and files: `stream-overlay/tools/` to `stream-overlay/render-tools/`; in it `tranisitions` to `transitions` and `IntroGen` to `intro-gen`; `replay_check.js` to `replay-check.js`; `data/current_queue.json` to `current-queue.json`; `data/banned_terms.txt` to `banned-terms.txt`; the mask `HexMask400400.png` to `hex-mask-400.png`. A transition file or mask used by OBS has a new path.
+- In the bot, the 15 message checks named `test_...` are now named `check_...`, and `test_command` is `reply_command`. The chat command itself is still `!reply`.
+- Constants are written in upper case (`SCENE_DICT`, `OOT_SONG_DICT`, `POKETYPES` and others).
+- `README.md` is written new and describes the project as it is now.
+
+### Fixed
+
+- `alerts.html` asked for `bingo.mp4`; the file is `Bingo.mp4`. This only worked because Windows ignores case in file names.
 
 ## 1.1.1 - 2026-12-23
 

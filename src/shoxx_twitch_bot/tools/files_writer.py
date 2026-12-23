@@ -1,11 +1,11 @@
-demos_path = r"C:\Users\Daniel\Desktop\Weekend Demos\usual Demos"
+DEMOS_PATH = r"C:\Users\Daniel\Desktop\Weekend Demos\usual Demos"
 
 from pathlib import Path
 import re
 
 from shoxx_twitch_bot.paths import DATA_DIR
 
-target_file = str(DATA_DIR / "files.txt")
+TARGET_FILE = str(DATA_DIR / "files.txt")
 
 
 def process_demo_files(demos_paths: str, target_file: str) -> None:
@@ -41,4 +41,4 @@ def process_demo_files(demos_paths: str, target_file: str) -> None:
     print("Write complete.")
 
 
-process_demo_files(demos_paths=demos_path, target_file=target_file)
+process_demo_files(demos_paths=DEMOS_PATH, target_file=TARGET_FILE)

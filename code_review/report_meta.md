@@ -144,6 +144,18 @@ The repo is the automation stack for the darkshoxx Twitch stream. It has three p
 - **Left to the user:** move `demo_tools/token.json` to the repo root, the start-up checks of the bot and of `files_writer`, the two settings in OBS (script path, transition file), the live check, commit, push, tag `1.1.1`. The checklist is at the end of `6.md`.
 - **Left open:** the bot has not been started since the move. No video was rendered with the two Node tools.
 
+### Task 7: Naming conventions and README
+
+- **Report:** `7.md`.
+- **2026-12-23, part 1:** done. 7 entries. The user reported that the checklist of task 6 is done. A scan of all Python names found three groups that break PEP 8 (16 `test_...` functions that are not tests, 9 constants in lower case, the name `l` in 7 places); one name in the JavaScript code; six file or folder names against a proposed hyphen rule, some of which reach into OBS. An outline for a new README is proposed. Nothing was changed.
+- **2026-12-23, part 2:** done. The user accepted every proposed change, including the ones the reviewer had marked optional or had recommended leaving (the folder `render-tools`, the mask file, the two setting names in `.env`).
+- **2026-12-23, part 3:** done. In the bot, 15 `test_...` checks renamed to `check_...` and `test_command` to `reply_command`; 9 constants in upper case; `l` renamed in 7 places; seven files or folders renamed; the code reads `GOOGLE_CLIENT_ID` and `DISCORD_USER_ID`; `README.md` written new. Details are in `7.md` under "Part 3 record".
+  - Closing steps: all tests run and passing (500 Python tests, 97% line coverage, 44 server tests). Start-up check of task 6 repeated. README updated for the first time. Version bumped in the third digit. Changelog entry added.
+  - flake8 findings: 10, down from 17.
+- **Version before and after:** 1.1.1 before, 1.1.2 after. The user confirmed that 1.1.1 was committed, tagged and pushed.
+- **Left to the user:** rename the two settings in `.env`, start `discord_scraper` and the bot once, check the transition and mask paths in OBS, the live check, read the README, commit, push, tag `1.1.2`. The checklist is at the end of `7.md`.
+- **Left open:** the bot has not been started since the renames. The README's set-up steps have not been followed on an empty machine (task 8).
+
 ### Open point on version tags (2026-12-22)
 
 The user reported that the version number in `pyproject.toml` and the tags do not line up for one commit: the reviewer had already bumped the number to 1.0.2 for task 3 before the commit for 1.0.1 was made and tagged. The exact state of the tags has not been seen by the reviewer. From now on a task's part 3 starts only after the user has confirmed that the previous version is committed and tagged (added to the procedure).
@@ -157,8 +169,8 @@ Task 6 moved the files. Paths in items from tasks 1 to 5 are the old ones: the b
 ### For every later task that touches tests
 
 - Run both test commands in the closing steps: `python -m pytest` in the environment `TwitchBot`, and `npm test` in `stream-overlay/`. The second environment `tools` is no longer used. (From task 5, changed in task 6)
-- The version number is in five files: `pyproject.toml`, `stream-overlay/package.json` and its lock file, `stream-overlay/tools/tranisitions/package.json` and its lock file. (Paths as of task 6)
-- Standing rule for all test files: never import the `test_...` functions of `main.py` by name, or pytest runs them as tests. See `4.md`, entry 4.2. (From task 4)
+- The version number is in five files: `pyproject.toml`, `stream-overlay/package.json` and its lock file, `stream-overlay/render-tools/transitions/package.json` and its lock file. (Paths as of task 7)
+- From task 7 on, the README is kept up to date by the closing steps.
 
 ### For task 6 (structure)
 
@@ -166,16 +178,15 @@ All four items were picked up in `6.md`, entries 6.3 and 6.4.
 
 ### For task 7 (naming and README)
 
-- 16 functions in `main.py` are named `test_...` although they are not tests. Whether to rename them is decided here. See `4.md`, entry 4.2. (From task 4)
-- The variable name `l` is used in 7 places (flake8 E741). The places are listed in `2.md`, entry 2.9. (From task 2)
-- `README.md` describes only the original chat bot and is out of date. (From the orientation scan)
-- The README must cover what task 1 changed: the `OVERLAY_KEY` setting and the tablet link, and that the Stream Deck routes are POST only. (From task 1, part 3)
-- The folder `stream-overlay/tools/tranisitions` is misspelt. (From the orientation scan; path as of task 6)
-- The README must describe the structure and the start commands of task 6: the package in `src/`, `obs_script.py` for OBS, `python -m shoxx_twitch_bot...`, the folder `data/`, one environment. See `6.md`, "Part 3 record". (From task 6)
-- Some texts inside the code still use the old file names, for example the docstring of `playtest_editor.py` ("keep both scripts in the same folder") and the header of `no_console.py`. (From task 6)
-- The README must give the install steps after task 3 (`pip install -e .`, the `tools` group, the submodule, `npm ci`), and the table of outside tools from `3.md`, entry 3.10. (From task 3)
+All eight items were picked up in `7.md`.
+
+Task 7 renamed files after task 6 moved them: `data/current-queue.json`, `data/banned-terms.txt`, `stream-overlay/replay-check.js`, `stream-overlay/render-tools/` with `transitions/` and `intro-gen/`. The `test_...` functions of `main.py` are now `check_...`.
 
 ### For task 8 (bugs)
+
+- `discord_scraper.py` prints "Fill in GUILD_ID and MY_USER_ID at the top of this file", although both values now come from `.env`. See `7.md`, "Deviations". (From task 7)
+- `run_bot()` in `main.py` does not catch the cancellation when `stop_bot()` stops it, so the bot's thread ends with an unhandled `CancelledError`. Seen as a warning in 2 of 6 test runs. See `7.md`, "Found on the way". (From task 7)
+- The install and run check of task 8 follows the new `README.md` from scratch; its set-up steps have not been tried on an empty machine. (From task 7)
 
 - The 12 known bugs KB01 to KB12, each with a test in `tests/bot/known_bugs/` or `tests/tools/known_bugs/`. See `5.md`, entry 5.4. When a bug is fixed, its test is turned around and moved to the normal tests. (From task 5)
 - Wanted behaviour stated by the user for KB11: at most one Tom Scott clip and at most one Pokémon video per message; a message asking for both gets one of each. (From task 5)
@@ -183,6 +194,9 @@ All four items were picked up in `6.md`, entries 6.3 and 6.4.
 - `stream-overlay/server.js` line 278 (line 210 before task 1): `POST /set/:source/:value` calls `setOBSSceneVisible`, which is commented out, so the route fails. (From the orientation scan)
 
 ### For task 9 (best practice)
+
+- Unused names found in task 7: `dex = 22` at module level in `pokemon.py`, and `fsQueue` in `server.js`, a second load of `fs` that nothing uses. (From task 7)
+- The module name `websocket_module_SLOBS.py` has capitals; it is renamed or removed together with the decision on the file. (From task 7)
 
 - Lint findings left in task 2 because they need the code to run: 2 imports that look unused, 1 repeated import, 1 unused variable, 1 f-string with nothing to fill in, 4 imports not at the top of the file. The places are listed in `2.md`, entry 2.9. (From task 2)
 - `websocket_module_SLOBS.py` appears to be unused, and `main.py` and `websocket_module.py` contain blocks of commented-out code. (From the orientation scan)

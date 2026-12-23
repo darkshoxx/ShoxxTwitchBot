@@ -14,7 +14,8 @@ Everything goes into discord_data.json (see playtest_paths.py), keyed like the v
     python -m shoxx_twitch_bot.tools.discord_scraper --csv --all                          ... and refresh the ones that have
     python -m shoxx_twitch_bot.tools.discord_scraper --list                               list the forum posts the bot can see
 
-Setup: pip install discord.py aiohttp python-dotenv     (bot token in .env as DISCORD_TOKEN)
+Setup: the packages come with the project (pip install -e .). In .env: the bot token as
+DISCORD_TOKEN, the server ID as GUILD_ID and your own user ID as DISCORD_USER_ID.
 The bot needs: View Channel + Read Message History on the forum, and the "Message Content Intent"
 switched on in the Discord developer portal. It never posts anything.
 """
@@ -47,7 +48,7 @@ TOKEN_VAR = "DISCORD_TOKEN"
 load_dotenv(ENV_PATH)
 GUILD_ID = int(os.getenv("GUILD_ID"))                # right-click the server icon -> Copy Server ID (needs Developer Mode)
 FORUM_CHANNEL_NAME = "first-submissions"   # matched case-insensitively, as part of the channel name
-MY_USER_ID = int(os.getenv("USER_ID"))                # your own user ID: only YOUR reactions mark messages
+MY_USER_ID = int(os.getenv("DISCORD_USER_ID"))              # your own user ID: only YOUR reactions mark messages
 REQUIRED_ROLE = "Submitted - Feedback Received"   # the author should have this role (only a warning if not)
 
 # Reactions by YOU that mark messages inside a post.
@@ -176,7 +177,7 @@ NO_WORDS = {"no", "nope", "nah", "not", "later", "unlisted", "private", "false"}
 
 def strip_label(text: str, labels) -> str:
     """Remove a leading 'Label:' (colon required, so 'AI-generated art' is left alone)."""
-    pattern = r"^\s*(?:" + "|".join(re.escape(l) for l in sorted(labels, key=len, reverse=True)) + r")\s*[:：]\s*"
+    pattern = r"^\s*(?:" + "|".join(re.escape(label) for label in sorted(labels, key=len, reverse=True)) + r")\s*[:：]\s*"
     return re.sub(pattern, "", text or "", count=1, flags=re.I).strip()
 
 

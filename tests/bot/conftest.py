@@ -1,7 +1,7 @@
 """Set-up for the bot tests.
 
 The bot's modules do things the moment they are imported: `demo_queue` reads and rewrites
-`current_queue.json`. So:
+`current-queue.json`. So:
 
 1. While the modules are imported, every write to a file is thrown away.
 2. For every test, the runtime files point into a temporary folder, the module state is
@@ -40,7 +40,7 @@ finally:
 def isolated(tmp_path, monkeypatch, no_outside_world):
     """Runs around every bot test. Returns the fakes and the temporary paths."""
     # runtime files -> temporary folder
-    monkeypatch.setattr(demo_queue, "QUEUE_FILE", str(tmp_path / "current_queue.json"))
+    monkeypatch.setattr(demo_queue, "QUEUE_FILE", str(tmp_path / "current-queue.json"))
     monkeypatch.setattr(demo_queue, "DONE_FILE", str(tmp_path / "done.txt"))
     monkeypatch.setattr(demo_queue, "LABELS_FILE", str(tmp_path / "files.txt"))
     demos = tmp_path / "demos"
@@ -48,7 +48,7 @@ def isolated(tmp_path, monkeypatch, no_outside_world):
     monkeypatch.setattr(demo_queue, "DEMOS_PATH", demos)
     monkeypatch.setattr(main, "POKE_LOG", str(tmp_path / "pokelog.txt"))
     monkeypatch.setattr(main, "INTERFACE", str(tmp_path / "interface.txt"))
-    banfile = tmp_path / "banned_terms.txt"
+    banfile = tmp_path / "banned-terms.txt"
     banfile.write_text("badword\nworse", encoding="utf-8")
     monkeypatch.setattr(main, "BANFILE", str(banfile))
     monkeypatch.setattr(pokemon, "OUTPUT_QUESTION", str(tmp_path / "question.mp4"))

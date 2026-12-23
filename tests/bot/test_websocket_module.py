@@ -125,12 +125,12 @@ def queued(monkeypatch):
 
 
 def test_play_me_with_a_song_file(queued):
-    run(wm.play_me("OOT/ZelLul.mp4", wm.scene_dict["oot"], sleep_time=10))
+    run(wm.play_me("OOT/ZelLul.mp4", wm.SCENE_DICT["oot"], sleep_time=10))
     assert queued == [("/assets/videos/OOT/ZelLul.mp4", 10)]
 
 
 def test_play_me_without_a_file_plays_nothing(queued):
-    run(wm.play_me(None, wm.scene_dict["oot"], sleep_time=10))
+    run(wm.play_me(None, wm.SCENE_DICT["oot"], sleep_time=10))
     assert queued == []
 
 
@@ -143,14 +143,14 @@ def test_play_me_picks_a_random_clip_from_the_folder(isolated, queued, scene, fo
     target.mkdir(parents=True)
     (target / "one.mp4").write_bytes(b"")
     (target / "two.mp4").write_bytes(b"")
-    run(wm.play_me(None, wm.scene_dict[scene], sleep_time=5))
+    run(wm.play_me(None, wm.SCENE_DICT[scene], sleep_time=5))
     assert len(queued) == 1
     assert queued[0][0] in (f"/assets/videos/{folder}/one.mp4", f"/assets/videos/{folder}/two.mp4")
     assert queued[0][1] == 5
 
 
 def test_play_me_with_an_empty_clip_folder_plays_nothing(queued):
-    run(wm.play_me(None, wm.scene_dict["where"], sleep_time=5))
+    run(wm.play_me(None, wm.SCENE_DICT["where"], sleep_time=5))
     assert queued == []
 
 
