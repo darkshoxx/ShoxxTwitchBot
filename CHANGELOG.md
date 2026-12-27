@@ -1,7 +1,22 @@
 # Changelog
 
 All notable changes to this project are listed here, newest first.
-The version number lives in `pyproject.toml`. The `package.json` files in `stream-overlay/` and `stream-overlay/render-tools/transitions/` follow it.
+The version number lives in `pyproject.toml`. `stream-overlay/package.json` and its lock file follow it.
+
+## 1.3.0 - 2026-12-27
+
+Result of code review task 11 (global infrastructure).
+
+### Added
+
+- `requirements.lock`: every Python package with its exact version, also the packages that the declared ones pull in (65 in all). Set-up now installs from it. It is made from `pyproject.toml` with uv; conda, pip and setuptools stay.
+- Three settings in `.env` for the places outside the repo: `DEMOS_PATH`, `ALT_TAB_INTERFACE`, `PLAYTEST_ROOT`. Each defaults to the place on the streaming PC, so nothing has to be set there. They are defined once, in `paths.py`, instead of in five files.
+
+### Changed
+
+- `pyproject.toml`: the tools for tests and linting are dependency groups (`pip install --group testing`), no longer extras (`pip install -e .[testing]`). Python is stated as 3.10 only. More metadata, and a marker that makes the package index refuse an upload.
+- The three `package.json` files are marked private and name the license. The render tool `transitions` has no version number of its own any more: the number is in three files instead of five.
+- `flake8` is installed in the environment `TwitchBot`, like everything else.
 
 ## 1.2.3 - 2026-12-23
 

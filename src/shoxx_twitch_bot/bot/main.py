@@ -34,7 +34,7 @@ from shoxx_twitch_bot.bot.demo_queue import (
 )
 from shoxx_twitch_bot.bot.pokemon import get_pokemon_type_list, POKETYPES
 from shoxx_twitch_bot.bot.wheel import auto_spinner, check_message_for_spin, toggle_autospin
-from shoxx_twitch_bot.paths import DATA_DIR, ENV_FILE, OVERLAY_DIR, REPO_ROOT
+from shoxx_twitch_bot.paths import ALT_TAB_INTERFACE, DATA_DIR, ENV_FILE, OVERLAY_DIR, REPO_ROOT
 
 try:
     import obspython as obs
@@ -87,11 +87,11 @@ USER_SCOPE = [
 TARGET_CHANNEL = "darkshoxx"
 _twitch = None
 ABORT = False
-INTERFACE = r"C:\Code\GithubRepos\Alt-Tab-Randomizer\interface.txt"
+INTERFACE = str(ALT_TAB_INTERFACE)
 POKE_LOG = os.path.join(DATA_DIR, "pokelog.txt")
 TOKEN_FILE = os.path.join(REPO_ROOT, "user_token.json")
-BAD_TERMS_START = ["viewersonth", "aiviewersst", "aiviewerstw", "wantpopular", "wannamorevi", "topviewerss", "bestviewers", "cheapviewer", "cheapfollow", "bestfollowe", "viewersstre", "estviewersm"]
-BAD_TERMS_END = ["realviewers", "heapviewers", "apfollowers", "stfollowers", "op58.online", "eamboo.live", "vethespace)", "reamboo.org", "xadsxonline", "reamboo.com", "wichmax.com", "romotion.ru"]
+BAD_TERMS_START = ["cheapestvie", "viewersonth", "aiviewersst", "aiviewerstw", "wantpopular", "wannamorevi", "topviewerss", "bestviewers", "cheapviewer", "cheapfollow", "bestfollowe", "viewersstre", "estviewersm"]
+BAD_TERMS_END = ["realviewers", "heapviewers", "apfollowers", "stfollowers", "op58.online", "eamboo.live", "removespace", "emovespace)", "vethespace)", "reamboo.org", "xadsxonline", "reamboo.com", "wichmax.com", "romotion.ru"]
 BAD_CANDIDATE = "ᐯ𝐼𝐄ᗯ𝑬ᖇＳ 𝕆ᑎ 𝖳ᕼ𝓔 𝕊Ｔᖇᴇᗩᗰ 𝐒𝑇ᖇ𝐄ᗩᗰ_ᑭᖇᴏᗰ𝑂Ｔ𝐼ᴏᑎ 𝑑ᴏ𝚝 𝓻𝑢"
 # Spam often starts by addressing the channel. That part is cut off before the comparison.
 CHANNEL_PREFIXES = ("@darkshoxx", "darkshoxx")

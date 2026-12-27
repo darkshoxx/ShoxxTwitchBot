@@ -17,14 +17,13 @@ import webbrowser
 
 import aiohttp
 
-from shoxx_twitch_bot.paths import DATA_DIR
+# DEMOS_PATH: folder with the day's demo shortcuts (files_writer.py builds files.txt from it).
+from shoxx_twitch_bot.paths import DATA_DIR, DEMOS_PATH
 
 QUEUE_FILE  = os.path.join(DATA_DIR, "current-queue.json")
 DONE_FILE   = os.path.join(DATA_DIR, "done.txt")
 LABELS_FILE = os.path.join(DATA_DIR, "files.txt")
 
-# Folder with the day's demo shortcuts (files_writer.py builds files.txt from this folder).
-DEMOS_PATH = Path(r"C:\Users\Daniel\Desktop\Weekend Demos\usual Demos")
 REMOVE_PLAYED_SHORTCUTS = True   # !next deletes the shortcut of the demo that just finished
 LAUNCH_NEXT_SHORTCUT    = True   # !next launches the shortcut of the demo that is now on top
 

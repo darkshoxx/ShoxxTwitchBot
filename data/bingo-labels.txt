@@ -1,52 +1,30 @@
-4th Wall break
-AI SLOP
-Anime
-Anomaly
-Bad (Unity) Lighting
-Bad Resolution launch
-Balatro-scoring
-Cat in Game
-Conlang+Font
-Crow on Stream
-CRT Filter
-Dev in Chat
-Flashbang
-Game Logo GenAI
-GPU 100%
-Hidden Object
-Human Voiceacting
-IGDB Cat + Follower
-Intro too long
-Issues capturing
-Kerning
-Language Jumpscare
-Lazy repeated texture
-Librarian-Like
-Music gameplay Mismatch
-Music is Bop
-No input buffer
-No Music
-No reset
-No tutorial
-No undo
-Not 16:9 Res
-Obvious Toggle Square
-Obvious Vibe Views
-Pixel res mis-match
-Plagiarism w/o ref
-Pun in Title
-Rotating pixels in pixel art
-Same Dev As X
-SokoCrossSweeper
-Stretched Textures
-Text breaching textbox
-Text not on bg lines
-Text too fast
-Twitch TOS
-Typo
-Unique Artstyle
-Unreadable font
-Visual fidelity mismatch
-Visual overstimulation
-Wall of text in 1st min
-Z-Fighting
+Snow falls indoors
+Crash to Desktop
+Rudolph's Nose Glows
+Blood on Snow
+Santa Hat on Non-Santa
+Santa has a Gun
+Countdown to Christmas
+Milk and Cookies
+Candy Cane as Weapon
+Krampus appears
+Demo over in under 5 min
+Fairy Light Bloom Overdose
+Presents as Ammo
+Mrs Claus appears
+Barely Christmas Reskin
+Chimney Descent
+Xmas Tree destroyed
+T-Pose or Ragdoll Jank
+Jingle Bells plays
+Made with Unity Splash
+Plot is Save Christmas
+Evil Snowman Enemy
+Wrong Finger Count
+Candy Cane Progress Bar
+Elf Labour Exploitation
+Spoken Ho Ho Ho
+AI Text-to-Speech Voice
+Player decorates a tree
+Streamer sings a carol
+Xmas Pun in Dialogue

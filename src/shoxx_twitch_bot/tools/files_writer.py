@@ -1,9 +1,8 @@
 from pathlib import Path
 import re
 
-from shoxx_twitch_bot.paths import DATA_DIR
+from shoxx_twitch_bot.paths import DATA_DIR, DEMOS_PATH
 
-DEMOS_PATH = r"C:\Users\Daniel\Desktop\Weekend Demos\usual Demos"
 TARGET_FILE = str(DATA_DIR / "files.txt")
 
 
@@ -41,4 +40,4 @@ def process_demo_files(demos_paths: str, target_file: str) -> None:
 
 
 if __name__ == "__main__":
-    process_demo_files(demos_paths=DEMOS_PATH, target_file=TARGET_FILE)
+    process_demo_files(demos_paths=str(DEMOS_PATH), target_file=TARGET_FILE)

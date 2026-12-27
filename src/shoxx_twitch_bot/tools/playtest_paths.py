@@ -3,11 +3,11 @@
 import re
 import unicodedata
 from difflib import SequenceMatcher
-from pathlib import Path
 
+from shoxx_twitch_bot.paths import PLAYTEST_ROOT
 from shoxx_twitch_bot.tools.playtest_editor import CSV_PATH
 
-THUMBS_DIR = Path(r"D:\DANVID\darkshoxx\Demos + Puzzles\Thumbnails")   # finished 1280x720 thumbnails
+THUMBS_DIR = PLAYTEST_ROOT / "Thumbnails"                              # finished 1280x720 thumbnails
 RAW_THUMBS_DIR = THUMBS_DIR / "steam"                                  # raw Steam images (input for make_thumbnails.py)
 DATA_PATH = CSV_PATH.with_name("discord_data.json")                    # written by discord_scraper.py, read by upload_playtests.py
 

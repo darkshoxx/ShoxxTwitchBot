@@ -6,7 +6,7 @@ The automation behind the darkshoxx Twitch stream. It has three parts:
 - **Overlay server** (Node). Serves the pages OBS shows as browser sources, passes events from the bot to them, and offers buttons for a Stream Deck and a tablet.
 - **Tools** (Python and Node). Run by hand between streams: build the demo list, sync the bingo squares, cut playtest videos, collect game data from Discord and Steam, make thumbnails, upload to YouTube, render the intro and the scene transitions.
 
-The project is built for one streaming PC running Windows. Several folders are fixed paths on that PC (see "Known limits").
+The project is built for one streaming PC running Windows. Three places outside the repo default to folders on that PC and can be changed in `.env` (see "Places outside the repo").
 
 ## Folder layout
 
@@ -14,8 +14,9 @@ The project is built for one streaming PC running Windows. Several folders are f
 ShoxxTwitchBot/
 ├── obs_script.py              the file OBS loads; hands over to the bot
 ├── pyproject.toml             Python project file: version, dependencies, test settings
+├── requirements.lock          every Python package with its exact version
 ├── src/shoxx_twitch_bot/
-│   ├── paths.py               where the repo's folders are
+│   ├── paths.py               where the repo's folders are, and the places outside it
 │   ├── bot/                   the chat bot
 │   └── tools/                 the Python tools
 ├── data/                      files the programs read and write (see "Data files")
@@ -53,14 +54,17 @@ cd ShoxxTwitchBot
 
 conda create -n TwitchBot python=3.10
 conda activate TwitchBot
-pip install -e .
+pip install -r requirements.lock
+pip install -e . --no-deps
 pip install -e external/WhoDisPokemon
 
 cd stream-overlay
 npm ci
 ```
 
-For the tests add `pip install -e .[testing]`. For the render tools run `npm ci` in `stream-overlay/render-tools/transitions/` and in `stream-overlay/render-tools/intro-gen/`.
+`requirements.lock` holds every Python package with its exact version, including the tools for tests (`pytest`, `coverage`) and for linting (`flake8`). For the render tools run `npm ci` in `stream-overlay/render-tools/transitions/` and in `stream-overlay/render-tools/intro-gen/`.
+
+To change a Python package: change its version in `pyproject.toml`, then make the lock file again with [uv](https://docs.astral.sh/uv/) (the command is at the top of `requirements.lock`) and run the two `pip install` lines again.
 
 ### Twitch application
 
@@ -89,6 +93,18 @@ Create a file named `.env` in the repo root. It holds secrets and is ignored by 
 | `GOOGLE_CLIENT_ID`, `GOOGLE_SECRET` | client ID and secret of a Google OAuth client of type "Desktop app" | `upload_playtests` |
 
 The Google login of `upload_playtests` is kept in `token.json` in the repo root.
+
+### Places outside the repo
+
+Three places are outside the repo. Each has a default, the place on the streaming PC, so nothing has to be set there. On another PC, or after moving a folder, set the name in `.env`.
+
+| Name | What it is | Default | Used by |
+|---|---|---|---|
+| `DEMOS_PATH` | folder with the day's demo shortcuts | `C:\Users\Daniel\Desktop\Weekend Demos\usual Demos` | bot (`!next`), `files_writer` |
+| `ALT_TAB_INTERFACE` | file through which the bot hands a viewer's name to the separate project Alt-Tab-Randomizer | `C:\Code\GithubRepos\Alt-Tab-Randomizer\interface.txt` | bot |
+| `PLAYTEST_ROOT` | folder of the playtest videos, with the subfolders `VODs`, `Playtesting Videos`, `Assets` and `Thumbnails` | `D:\DANVID\darkshoxx\Demos + Puzzles` | playtest tools |
+
+The defaults are in `src/shoxx_twitch_bot/paths.py`.
 
 ## Running
 
@@ -162,7 +178,7 @@ The video clips are in `stream-overlay/public/assets/videos/` and are not kept i
 
 ```
 conda activate TwitchBot
-python -m pytest                     # 517 Python tests
+python -m pytest                     # 524 Python tests
 
 cd stream-overlay
 npm test                             # 59 tests of the server's access rules
@@ -172,12 +188,14 @@ No test talks to Twitch, OBS or the internet, reads `.env`, or writes into the r
 
 Coverage: `python -m coverage run -m pytest`, then `python -m coverage report`.
 
+Lint: `python -m flake8`, from the repo root; the settings are in `.flake8`.
+
 ## Known limits
 
 - Windows only: the bot uses Windows interfaces to start programs and, for the wheel, to find and switch windows.
 - The wheel (the chat command "spin") is in `bot/wheel.py`, apart from the rest of the bot. The wheel program itself is a separate project and has not been used for years; without it, a "spin" is answered in chat and nothing spins. Autospin is paused.
 - The ASCII filter for the webcam (`!ascii`, `!asciidefault`, `!filter`) is in `bot/ascii_filter.py`, also apart from the rest of the bot. It works, but is not in use on stream at the moment.
-- Fixed paths on the streaming PC are written into the code: the demo shortcut folder on the Desktop (`bot/demo_queue.py`, `tools/files_writer.py`), the video folders on drive D: (`tools/playtest_editor.py`, `tools/playtest_paths.py`), and a file of the separate project Alt-Tab-Randomizer (`bot/main.py`).
+- Python 3.10 only: the package versions have been tried on no other.
 - The overlay server speaks plain HTTP. Use it on the home network only.
 - The overlay server's `/set` route (forcing a layout element on or off) is switched off; its code is kept in `server.js`, marked as stale.
 

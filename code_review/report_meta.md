@@ -196,6 +196,17 @@ The repo is the automation stack for the darkshoxx Twitch stream. It has three p
 - **2026-12-23, addition (version 1.2.3):** the user reported `DX/Server` merged into `main` by fast-forward. Entry 10.7 applied at the user's request: the overlay server answers only to the PC's own names and addresses (closes the DNS rebinding gap of task 1); optional setting `OVERLAY_HOSTS`. 59 server tests pass (14 new), 517 Python tests. Plain HTTP stays a known limit. Left to the user: live check with OBS, Stream Deck and tablet, commit, push, tag `1.2.3`.
 - **Both branches from now on:** `main` is fast-forwarded to `DX/Server` after each task; the review keeps `DX/Server` as its target branch.
 
+### Task 11: Global infrastructure
+
+- **Report:** `11.md`.
+- **2026-12-27, part 1:** done. 10 entries, all of them decisions: lock file and tooling, metadata in `pyproject.toml`, dependency groups, command names, Node manifests, lint tool, machine-bound paths, license, citation file, archiving with a DOI. Nothing was changed. No tool was installed and no lock file was produced.
+- **2026-12-27, part 2:** done. All recommendations accepted. No citation file and no DOI: the user stated that this repo is not going into a scientific publication; the review is a test run of the procedure. Citation is not the right frame here.
+- **2026-12-27, part 3:** done. New `requirements.lock` (65 packages, made with uv, held to the installed versions). `pyproject.toml`: Python 3.10 only, dependency groups, more metadata, upload guard. Node manifests marked private with license. The places outside the repo are settings in `.env` with defaults, defined once in `paths.py`. `flake8` installed in `TwitchBot`. Details are in `11.md` under "Part 3 record".
+  - Closing steps: all tests run and passing (524 Python tests, 99% line coverage, 59 server tests), also in a throwaway environment built from the lock file alone. flake8 0. README updated. Version bumped in the second digit. Changelog entry added.
+- **Version before and after:** 1.2.3 before, 1.3.0 after. The user reported 1.2.3 as tagged and pushed.
+- **Left to the user:** live check in OBS, commit, push, tag `1.3.0`; install uv when a package version is next changed; optionally rebuild `TwitchBot` from the lock file. The list is at the end of `11.md`.
+- **For the procedure:** the citation file and the DOI should be skippable in one line for software that is not cited.
+
 ### Open point on version tags (2026-12-22)
 
 The user reported that the version number in `pyproject.toml` and the tags do not line up for one commit: the reviewer had already bumped the number to 1.0.2 for task 3 before the commit for 1.0.1 was made and tagged. The exact state of the tags has not been seen by the reviewer. From now on a task's part 3 starts only after the user has confirmed that the previous version is committed and tagged (added to the procedure).
@@ -209,7 +220,9 @@ Task 6 moved the files. Paths in items from tasks 1 to 5 are the old ones: the b
 ### For every later task that touches tests
 
 - Run both test commands in the closing steps: `python -m pytest` in the environment `TwitchBot`, and `npm test` in `stream-overlay/`. The second environment `tools` is no longer used. (From task 5, changed in task 6)
-- The version number is in five files: `pyproject.toml`, `stream-overlay/package.json` and its lock file, `stream-overlay/render-tools/transitions/package.json` and its lock file. (Paths as of task 7)
+- The version number is in three files: `pyproject.toml` (line 10), `stream-overlay/package.json` (line 3) and its lock file (lines 3 and 9). (Since task 11; five files before)
+- `flake8` runs in `TwitchBot` now: `python -m flake8` from the repo root. (Since task 11)
+- When a Python package version changes, `requirements.lock` is made again with uv; the command is at the top of the file. (Since task 11)
 - From task 7 on, the README is kept up to date by the closing steps.
 
 ### For task 6 (structure)
@@ -231,7 +244,7 @@ All items were picked up in `8.md`. The user reported that 1.1.3 is tagged.
 All items were picked up in `9.md`. Passed on from there:
 
 - Task 10: `datetime.utcnow()` in `demo_queue.py` is deprecated from Python 3.12.
-- Task 11 or 14: fixed paths that tie the code to one machine (the `Alt-Tab-Randomizer` file in `main.py`, the demo folder on the Desktop in `demo_queue.py` and `files_writer.py`, drive D: in the playtest tools). They contain a Windows user name. A setting in `.env` would be the usual way.
+- Fixed paths that tie the code to one machine: done in task 11 (`11.md`, entry 11.7). They are settings in `.env` with defaults now.
 - Task 13: about 400 `print` calls serve as the log; `except Exception: pass` around the calls to the overlay server in `demo_queue.py` hides errors.
 - Task 14: type hints and docstrings are patchy.
 - Not for removal in any task: the stale `/set` route in `server.js` (with `OBS_SCENES` and the commented-out `setOBSSceneVisible`), autospin and the whole of `bot/wheel.py`. The user wants to keep them for a revival.
@@ -252,6 +265,11 @@ All items were picked up in `9.md`. Passed on from there:
 - A `LICENSE` file exists and the metadata says MIT.
 - Task 1 moved the project metadata into `pyproject.toml` and removed `setup.py` and `setup.cfg`. The choice of build and environment tool is still to be made here.
 - The bot's environment is a conda environment.
-- `pyproject.toml` asks setuptools to find packages, but the repo has none, so installing the project brings only the dependencies. See `6.md`, entry 6.2. (From task 6)
 - Python has no lock file: packages pulled in by the declared ones are not pinned. (From task 3)
 - `pillow`, `pydub` and `ffmpeg-python` are declared in this repo on behalf of `WhoDisPokemon`. They move to that repository once it declares its own dependencies. (From task 3)
+
+All items were picked up in `11.md`. The note from task 6 that setuptools finds no packages no longer holds: since task 6 the package is in `src/`. Passed on from there:
+
+- Review of `WhoDisPokemon`: its metadata says MIT, but it has no `LICENSE` file; `moviepy` is in its `requirements.txt` and no file imports it.
+- Task 12: the workflow can install with the README's three lines (`requirements.lock`, then the two editable installs); it needs a Windows runner (`pywin32`). Lint is `python -m flake8`.
+- Python upgrade (open since task 10): change `requires-python` and the classifier in `pyproject.toml`, make the lock file again for the new version.

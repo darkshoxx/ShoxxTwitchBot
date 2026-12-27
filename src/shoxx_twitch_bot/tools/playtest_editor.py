@@ -29,14 +29,17 @@ from fractions import Fraction
 from functools import lru_cache
 from pathlib import Path
 
+from shoxx_twitch_bot.paths import PLAYTEST_ROOT
+
 # --------------------------------------------------------------------------- #
 # Configuration
 # --------------------------------------------------------------------------- #
-CSV_PATH = Path(r"D:\DANVID\darkshoxx\Demos + Puzzles\Playtesting Videos\Timestamps.csv")
-VODS_DIR = Path(r"D:\DANVID\darkshoxx\Demos + Puzzles\VODs")
-OUT_DIR = Path(r"D:\DANVID\darkshoxx\Demos + Puzzles\Playtesting Videos")
+# PLAYTEST_ROOT is the setting of that name in .env, see paths.py.
+OUT_DIR = PLAYTEST_ROOT / "Playtesting Videos"
+CSV_PATH = OUT_DIR / "Timestamps.csv"
+VODS_DIR = PLAYTEST_ROOT / "VODs"
 
-ASSETS_DIR = Path(r"D:\DANVID\darkshoxx\Demos + Puzzles\Assets")
+ASSETS_DIR = PLAYTEST_ROOT / "Assets"
 INTRO_PATH = ASSETS_DIR / "Intro.mp4"
 OUTRO_PATH = ASSETS_DIR / "outro.mkv"
 USE_INTRO = True

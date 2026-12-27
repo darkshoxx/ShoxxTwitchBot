@@ -1,3 +1,5 @@
 1. Fix way of starting first game on list
 2. Fix way of checking and toggling on Camera
 3. Alignment of chat and next game in Bingo scene, see screenshot
+4. Dynamic source placement on screen, similar to how graph4j shuffles around its nodes dynamically
+5. A lot of the designs I'm using carry very obvious LLM fingerprints. The more direct input and contstraints I give the better these will look, and I have to iterate on that a lot
