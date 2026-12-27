@@ -636,6 +636,7 @@ def test_run_bot_treats_cancellation_as_a_normal_stop(monkeypatch, capsys):
     asyncio.set_event_loop(None)
 
 
+@pytest.mark.windows      # script_load opens a new console window for the server: a Windows-only option
 def test_script_load_starts_the_overlay_server_and_the_bot(monkeypatch):
     started = []
     launched = []

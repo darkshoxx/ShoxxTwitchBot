@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.10"
-          cache: pip
+          cache: pip      # keeps the downloaded packages between runs
           cache-dependency-path: requirements.lock
 
       - name: Install the Python packages
@@ -78,15 +78,23 @@ jobs:
         with:
           python-version: "3.10"
 
-      # A fresh environment for every run, so that nothing is left on the machine between runs.
-      - name: Make a fresh Python environment
+      # Installing the packages takes this machine about six minutes. The environment is
+      # therefore kept between runs and built again only when the lock file changes
+      # (its folder name carries the lock file's checksum).
+      - name: Python environment (kept while requirements-linux.lock is unchanged)
         run: |
-          python -m venv "$RUNNER_TEMP/venv"
-          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+          keep="$HOME/.cache/shoxxtwitchbot-checks"
+          venv="$keep/venv-${{ hashFiles('requirements-linux.lock') }}"
+          if [ ! -f "$venv/.complete" ]; then
+            rm -rf "$keep"
+            python -m venv "$venv"
+            "$venv/bin/python" -m pip install -r requirements-linux.lock
+            touch "$venv/.complete"
+          fi
+          echo "$venv/bin" >> "$GITHUB_PATH"
 
-      - name: Install the Python packages
+      - name: Install the project itself
         run: |
-          python -m pip install -r requirements-linux.lock
           python -m pip install -e . --no-deps
           python -m pip install -e external/WhoDisPokemon
           python -m pip check
