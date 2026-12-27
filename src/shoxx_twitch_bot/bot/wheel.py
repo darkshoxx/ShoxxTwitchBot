@@ -22,8 +22,14 @@ import socket
 import time
 from typing import List
 
-import win32.win32gui as gui
-import win32com.client as the_client
+try:
+    import win32.win32gui as gui
+    import win32com.client as the_client
+except ImportError:
+    # The Windows package pywin32 is missing: any system other than Windows. The rest of this
+    # file, and the bot, still load; only the functions that move windows cannot work.
+    gui = None
+    the_client = None
 
 from shoxx_twitch_bot.bot.websocket_module import push_overlay_event
 

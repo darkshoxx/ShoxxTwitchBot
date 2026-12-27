@@ -154,6 +154,22 @@ def gui(monkeypatch):
     return fake
 
 
+def test_the_file_loads_without_the_windows_package(monkeypatch):
+    """On a system without pywin32 the file, and with it the bot, must still load."""
+    import importlib
+    import sys
+
+    for name in ("win32", "win32.win32gui", "win32com", "win32com.client"):
+        monkeypatch.setitem(sys.modules, name, None)      # None makes "import <name>" fail
+    try:
+        reloaded = importlib.reload(wheel)
+        assert reloaded.gui is None and reloaded.the_client is None
+        assert callable(reloaded.check_message_for_spin)
+    finally:
+        monkeypatch.undo()
+        importlib.reload(wheel)                           # back to the real state for the other tests
+
+
 def test_all_window_handles_are_collected(gui):
     assert wheel.get_all_handles() == [30, 40, 50, 20, 10]
 
@@ -167,6 +183,7 @@ def test_wheel_windows_are_found_but_not_the_processing_window(gui):
     assert sorted(wheel.get_wheel_handle_list()) == [20, 50]
 
 
+@pytest.mark.windows
 def test_wheel_windows_are_brought_to_the_front(gui, monkeypatch):
     keys = []
 

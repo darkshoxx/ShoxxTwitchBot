@@ -15,6 +15,8 @@ ShoxxTwitchBot/
 ├── obs_script.py              the file OBS loads; hands over to the bot
 ├── pyproject.toml             Python project file: version, dependencies, test settings
 ├── requirements.lock          every Python package with its exact version
+├── requirements-linux.lock    the same list for Linux, used by the automated checks only
+├── .github/                   the automated checks and the release (see "Automated checks")
 ├── src/shoxx_twitch_bot/
 │   ├── paths.py               where the repo's folders are, and the places outside it
 │   ├── bot/                   the chat bot
@@ -64,7 +66,7 @@ npm ci
 
 `requirements.lock` holds every Python package with its exact version, including the tools for tests (`pytest`, `coverage`) and for linting (`flake8`). For the render tools run `npm ci` in `stream-overlay/render-tools/transitions/` and in `stream-overlay/render-tools/intro-gen/`.
 
-To change a Python package: change its version in `pyproject.toml`, then make the lock file again with [uv](https://docs.astral.sh/uv/) (the command is at the top of `requirements.lock`) and run the two `pip install` lines again.
+To change a Python package: change its version in `pyproject.toml`, then make both lock files again with [uv](https://docs.astral.sh/uv/) (the command is at the top of each file) and run the two `pip install` lines again.
 
 ### Twitch application
 
@@ -178,7 +180,7 @@ The video clips are in `stream-overlay/public/assets/videos/` and are not kept i
 
 ```
 conda activate TwitchBot
-python -m pytest                     # 524 Python tests
+python -m pytest                     # 533 Python tests
 
 cd stream-overlay
 npm test                             # 59 tests of the server's access rules
@@ -189,6 +191,17 @@ No test talks to Twitch, OBS or the internet, reads `.env`, or writes into the r
 Coverage: `python -m coverage run -m pytest`, then `python -m coverage report`.
 
 Lint: `python -m flake8`, from the repo root; the settings are in `.flake8`.
+
+### Automated checks
+
+GitHub runs the same commands on every push (`.github/workflows/tests.yml`); the results are on the repo's "Actions" page.
+
+- **Full check (Windows):** on a Windows machine provided by GitHub, installed from `requirements.lock` as described under "Set-up". Lint, all Python tests with coverage, the server tests. This is the run that counts.
+- **Quick check (Linux):** the same on the repo owner's own Linux machine, installed from `requirements-linux.lock`. Tests marked `windows` are skipped there. This job never runs for pull requests, because the repo is public and the machine is private.
+
+### Releases
+
+Pushing a tag that is a version number, such as `1.3.1`, starts `.github/workflows/release.yml`: it runs the checks, makes sure the tag is the version in `pyproject.toml`, and publishes a release on GitHub whose text is that version's section of `CHANGELOG.md`.
 
 ## Known limits
 

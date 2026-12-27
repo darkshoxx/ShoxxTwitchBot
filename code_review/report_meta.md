@@ -207,6 +207,21 @@ The repo is the automation stack for the darkshoxx Twitch stream. It has three p
 - **Left to the user:** live check in OBS, commit, push, tag `1.3.0`; install uv when a package version is next changed; optionally rebuild `TwitchBot` from the lock file. The list is at the end of `11.md`.
 - **For the procedure:** the citation file and the DOI should be skippable in one line for software that is not cited.
 
+- **Left open:** nothing. The user reported 1.3.0 as tagged.
+
+### Task 12: Continuous integration
+
+- **Report:** `12.md`.
+- **2026-12-27, before part 1:** the user set up a self-hosted runner on an Ubuntu machine and set the repo to require approval for workflows from outside contributors; workflow permissions were already read-only. All as reported by the user.
+- **2026-12-27, part 1:** done. 8 entries: where the Python tests run (they need Windows, the runner is Linux), what the self-hosted runner does, which tests run when, the release workflow, the safety rules for the runner, and three optional points. Nothing was changed. Nothing was run on Linux.
+- **2026-12-27, part 2:** done, by voice. All recommendations accepted, with one change by the user: the Linux runner runs every test that does not need Windows. The reviewer may read workflow runs and logs with `gh`.
+- **2026-12-27, part 3:** done as far as possible before a push. New: `.github/workflows/tests.yml` (Windows job on GitHub's machine, Linux job on the user's runner, never for pull requests), `.github/workflows/release.yml` (release from a pushed version tag), `.github/scripts/release_notes.py` with tests, `requirements-linux.lock`, test category `windows`. `bot/wheel.py` loads without `pywin32`.
+  - Closing steps: all tests run and passing (533 Python tests, 99% line coverage, 59 server tests); the suite also passes with `pywin32` blocked, except the one test marked `windows`. flake8 0. README updated. Version bumped in the third digit. Changelog entry added.
+  - No workflow has run yet and nothing ran on Linux.
+- **Version before and after:** 1.3.0 before, 1.3.1 after.
+- **Left to the user:** commit and push; the reviewer then reads the run. Tag `1.3.1` only when both jobs are green (the tag starts the release workflow). Dependabot alerts in the repo settings. Live check.
+- **For the procedure:** the split "fast on push, full on pull requests" should depend on measured run times. A workflow cannot be tried before a push, so part 3 of this task needs a correction round after the hand-over.
+
 ### Open point on version tags (2026-12-22)
 
 The user reported that the version number in `pyproject.toml` and the tags do not line up for one commit: the reviewer had already bumped the number to 1.0.2 for task 3 before the commit for 1.0.1 was made and tagged. The exact state of the tags has not been seen by the reviewer. From now on a task's part 3 starts only after the user has confirmed that the previous version is committed and tagged (added to the procedure).
@@ -222,7 +237,8 @@ Task 6 moved the files. Paths in items from tasks 1 to 5 are the old ones: the b
 - Run both test commands in the closing steps: `python -m pytest` in the environment `TwitchBot`, and `npm test` in `stream-overlay/`. The second environment `tools` is no longer used. (From task 5, changed in task 6)
 - The version number is in three files: `pyproject.toml` (line 10), `stream-overlay/package.json` (line 3) and its lock file (lines 3 and 9). (Since task 11; five files before)
 - `flake8` runs in `TwitchBot` now: `python -m flake8` from the repo root. (Since task 11)
-- When a Python package version changes, `requirements.lock` is made again with uv; the command is at the top of the file. (Since task 11)
+- When a Python package version changes, `requirements.lock` and `requirements-linux.lock` are made again with uv; the command is at the top of each file. (Since tasks 11 and 12)
+- A pushed version tag starts the release workflow, which refuses a tag that is not the version in `pyproject.toml` and needs a changelog section for it. The tag is pushed only after the checks are green. (Since task 12)
 - From task 7 on, the README is kept up to date by the closing steps.
 
 ### For task 6 (structure)
@@ -272,4 +288,5 @@ All items were picked up in `11.md`. The note from task 6 that setuptools finds 
 
 - Review of `WhoDisPokemon`: its metadata says MIT, but it has no `LICENSE` file; `moviepy` is in its `requirements.txt` and no file imports it.
 - Task 12: the workflow can install with the README's three lines (`requirements.lock`, then the two editable installs); it needs a Windows runner (`pywin32`). Lint is `python -m flake8`.
+- Task 12: the user set up a self-hosted runner for this repo on 2026-12-27, as reported by the user: an Ubuntu machine in the home network, runner name `ShoxxBuntu`, default labels only (`self-hosted`, `Linux`, `X64`), shown as idle. The repo is public, so jobs on this runner trigger on `push` only, never on `pull_request`. How much of the Python suite runs on Linux has not been tried.
 - Python upgrade (open since task 10): change `requires-python` and the classifier in `pyproject.toml`, make the lock file again for the new version.

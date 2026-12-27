@@ -3,6 +3,21 @@
 All notable changes to this project are listed here, newest first.
 The version number lives in `pyproject.toml`. `stream-overlay/package.json` and its lock file follow it.
 
+## 1.3.1 - 2026-12-27
+
+Result of code review task 12 (continuous integration).
+
+### Added
+
+- Automated checks on GitHub (`.github/workflows/tests.yml`): on every push, lint, all Python tests and the server tests run on a Windows machine provided by GitHub, and again on the repo owner's own Linux machine.
+- Releases (`.github/workflows/release.yml`): pushing a version tag runs the checks and then publishes a release on GitHub with that version's section of this file as its text.
+- `requirements-linux.lock`: the package list for the Linux run of the checks.
+- Test category `windows` for tests that need Windows itself; they are skipped on other systems.
+
+### Changed
+
+- `bot/wheel.py` loads on a system without the Windows package `pywin32`. On Windows nothing changes. Elsewhere the functions that move the wheel's window cannot work; everything else does.
+
 ## 1.3.0 - 2026-12-27
 
 Result of code review task 11 (global infrastructure).

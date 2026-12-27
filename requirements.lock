@@ -5,6 +5,8 @@
 #   uv pip compile pyproject.toml --group dev --group testing --python-version 3.10 --python-platform windows --no-header -o requirements.lock
 #
 # Used with:  pip install -r requirements.lock
+#
+# requirements-linux.lock is the same list for Linux, for the automated checks. Make both again together.
 aiohappyeyeballs==2.7.1
     # via aiohttp
 aiohttp==3.14.5

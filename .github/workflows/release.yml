@@ -1,0 +1,37 @@
+# Publishes a release on GitHub when a version tag such as 1.3.1 is pushed.
+#
+# 1. Runs the jobs of tests.yml.
+# 2. Checks that the tag is the version in pyproject.toml.
+# 3. Publishes a release whose text is that version's section of CHANGELOG.md.
+#
+# Nothing is built and nothing is uploaded anywhere else: the project is installed from its repo.
+name: Release
+
+on:
+  push:
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  release:
+    name: Publish the release
+    needs: tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write     # only this job may write: it creates the release
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Take the release text from CHANGELOG.md
+        run: python3 .github/scripts/release_notes.py "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"

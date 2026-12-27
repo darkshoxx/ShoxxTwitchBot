@@ -80,13 +80,17 @@ def no_outside_world(tmp_path, monkeypatch):
 # Speed:      measured, not judged. Tests listed in tests/slow_tests.txt are `slow`,
 #             every other test is `fast`.
 # Known bugs: every test under a `known_bugs` folder gets the `known_bug` marker.
+# Windows:    tests marked `windows` are skipped on every other system.
 def pytest_collection_modifyitems(config, items):
+    not_windows = pytest.mark.skip(reason="needs Windows") if sys.platform != "win32" else None
     slow_file = TESTS / "slow_tests.txt"
     slow = set()
     if slow_file.exists():
         slow = {line.strip() for line in slow_file.read_text(encoding="utf-8").splitlines()
                 if line.strip() and not line.startswith("#")}
     for item in items:
+        if not_windows and item.get_closest_marker("windows"):
+            item.add_marker(not_windows)
         if not item.get_closest_marker("integration"):
             item.add_marker(pytest.mark.unit)
         if not item.get_closest_marker("critical"):

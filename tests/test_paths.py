@@ -1,5 +1,5 @@
 """paths.py: the places outside the repo, and the settings in .env that replace them."""
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pytest
 
@@ -28,7 +28,7 @@ def test_spaces_around_a_setting_are_dropped(monkeypatch):
 def test_the_three_outside_places_are_paths():
     for place in (paths.DEMOS_PATH, paths.ALT_TAB_INTERFACE, paths.PLAYTEST_ROOT):
         assert isinstance(place, Path)
-        assert place.is_absolute()
+        assert PureWindowsPath(place).is_absolute()     # the defaults are Windows paths on any system
 
 
 @pytest.mark.integration

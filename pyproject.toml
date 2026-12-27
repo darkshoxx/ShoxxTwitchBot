@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ShoxxTwitchBot"
-version = "1.3.0"
+version = "1.3.1"
 description = "Twitch Chat Bot with bespoke Modules for fun"
 readme = "README.md"
 authors = [{ name = "darkshoxx" }]
@@ -84,6 +84,7 @@ markers = [
     "less_critical: everything that is not marked critical (set automatically)",
     "fast: quick tests, run these first (set automatically)",
     "slow: tests listed in tests/slow_tests.txt (set automatically)",
+    "windows: needs Windows itself, for example the pywin32 package; skipped on other systems",
     "known_bug: pins down behaviour that is known to be wrong; in a known_bugs folder under tests/bot or tests/tools (none at the moment)",
 ]
 
