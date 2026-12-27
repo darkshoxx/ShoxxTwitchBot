@@ -19,8 +19,10 @@ ShoxxTwitchBot/
 ├── .github/                   the automated checks and the release (see "Automated checks")
 ├── src/shoxx_twitch_bot/
 │   ├── paths.py               where the repo's folders are, and the places outside it
+│   ├── log.py                 where the bot's log messages go
 │   ├── bot/                   the chat bot
 │   └── tools/                 the Python tools
+├── logs/                      the bot's log files (made by the bot; not in version control)
 ├── data/                      files the programs read and write (see "Data files")
 │   └── example/               small made-up samples of those files
 ├── stream-overlay/
@@ -89,6 +91,7 @@ Create a file named `.env` in the repo root. It holds secrets and is ignored by 
 | `OBS_PW` | password of the OBS WebSocket server | bot, overlay server |
 | `OVERLAY_KEY` | a long random text; lets other devices reach the bingo pages (see below) | overlay server |
 | `OVERLAY_HOSTS` | optional: more names the server answers to, comma separated, without the port (see below) | overlay server |
+| `LOG_LEVEL` | optional: how much the bot logs. `DEBUG`, `INFO` (the default), `WARNING` or `ERROR` (see "The bot's log") | bot |
 | `DISCORD_TOKEN` | token of the Discord bot | `discord_scraper` |
 | `GUILD_ID` | ID of the Discord server | `discord_scraper` |
 | `DISCORD_USER_ID` | your own Discord user ID; only your reactions mark messages | `discord_scraper` |
@@ -126,6 +129,22 @@ python -m shoxx_twitch_bot.bot.main
 Press Enter to stop it. Started this way, the bot does not start the overlay server.
 
 The bot is made to run inside OBS. Started this way it answers chat, but the wait for the Enter key holds up the part that plays the video queue and listens to the queue control page, so those stand still. Use it for a quick check only.
+
+### The bot's log
+
+The bot writes what it does to two places:
+
+- **OBS's script log window** (Tools > Scripts > Script Log), or the console when started without OBS: `14:03:22 INFO    main: Joining room: darkshoxx`. After the time come the level and the file of the bot that wrote the line.
+- **`logs/bot.log`** in the repo, with the date. At 1 MB a new file starts; the last five are kept (`bot.log.1` to `bot.log.5`). The folder is not in version control.
+
+| Level | Meaning |
+|---|---|
+| `ERROR` | something failed and a feature did not work; where it helps, with the place in the code |
+| `WARNING` | unexpected, but handled: for example the overlay server did not answer |
+| `INFO` | what the bot did: started, a video queued, a queue command, a moderation action with the offending message |
+| `DEBUG` | detail for finding a fault: every chat message with the viewer's name, and every check on it |
+
+`INFO` and above are written. To see the detail, set `LOG_LEVEL=DEBUG` in `.env` and reload the script; the log file then also holds the whole chat. The tools and the overlay server do not use this log: the tools talk to you in the console, the server has its own window.
 
 ### The overlay server on its own
 
@@ -180,13 +199,13 @@ The video clips are in `stream-overlay/public/assets/videos/` and are not kept i
 
 ```
 conda activate TwitchBot
-python -m pytest                     # 533 Python tests
+python -m pytest                     # 552 Python tests
 
 cd stream-overlay
 npm test                             # 59 tests of the server's access rules
 ```
 
-No test talks to Twitch, OBS or the internet, reads `.env`, or writes into the repo. A subset is picked with `-m`, for example `python -m pytest -m "fast and critical"` or `-m "not known_bug"`. A test for a bug that is known and not fixed yet goes into a `known_bugs/` folder next to the other tests of its part; at the moment there is none.
+No test talks to Twitch, OBS or the internet, reads `.env`, or writes into the repo (no log file either). A subset is picked with `-m`, for example `python -m pytest -m "fast and critical"` or `-m "not known_bug"`. A test for a bug that is known and not fixed yet goes into a `known_bugs/` folder next to the other tests of its part; at the moment there is none.
 
 Coverage: `python -m coverage run -m pytest`, then `python -m coverage report`.
 

@@ -1,6 +1,7 @@
 import asyncio
 import html
 import json
+import logging
 import os
 import random
 import re
@@ -36,14 +37,16 @@ from shoxx_twitch_bot.bot.pokemon import get_pokemon_type_list, POKETYPES
 from shoxx_twitch_bot.bot.wheel import auto_spinner, check_message_for_spin, toggle_autospin
 from shoxx_twitch_bot.paths import ALT_TAB_INTERFACE, DATA_DIR, ENV_FILE, OVERLAY_DIR, REPO_ROOT
 
+logger = logging.getLogger(__name__)
+
 try:
     import obspython as obs
     IN_OBS = True
-    print("[MAIN LOG] OBS Python module loaded successfully. IN_OBS = True")
+    logger.info("OBS Python module loaded successfully. IN_OBS = True")
 except ImportError:
     obs = None
     IN_OBS = False
-    print("[MAIN LOG] Running outside OBS context. IN_OBS = False")
+    logger.info("Running outside OBS context. IN_OBS = False")
 
 if obs:
     try:
@@ -99,7 +102,7 @@ BAN_TIMEOUT = 5
 
 
 def render_emotes(text: str, emotes: dict) -> str:
-    print(f"[MAIN LOG] Rendering emotes for text: '{text}' | Emotes dict: {emotes}")
+    logger.debug(f"Rendering emotes for text: '{text}' | Emotes dict: {emotes}")
     if not emotes:
         return html.escape(text)
 
@@ -125,7 +128,7 @@ def render_emotes(text: str, emotes: dict) -> str:
         cursor = end + 1
     result.append(html.escape(text[cursor:]))
     rendered = ''.join(result)
-    print(f"[MAIN LOG] Emote rendering result: '{rendered}'")
+    logger.debug(f"Emote rendering result: '{rendered}'")
     return rendered
 
 
@@ -142,19 +145,19 @@ def check_for_best_viewers(message: str):
             break
     message_trunc_start = message_for_comparsion[:11]
     message_trunc_end = message_for_comparsion[-11:]
-    print("truncated message:", message_trunc_start)
+    logger.debug(f"truncated message: {message_trunc_start}")
     if (message_trunc_start in BAD_TERMS_START):
-        print(f"[MAIN LOG] Match found in BAD_TERMS_START for: {message_trunc_start}")
+        logger.info(f"Match found in BAD_TERMS_START for: {message_trunc_start}")
         return True
     if (message_trunc_end in BAD_TERMS_END):
-        print(f"[MAIN LOG] Match found in BAD_TERMS_END for: {message_trunc_end}")
+        logger.info(f"Match found in BAD_TERMS_END for: {message_trunc_end}")
         return True
     return False
 
 
 def check_for_bot(message):
     contains_best_viewers = check_for_best_viewers(message)
-    print(f"[MAIN LOG] Bot check result for message '{message}': {contains_best_viewers}")
+    logger.debug(f"Bot check result for message '{message}': {contains_best_viewers}")
     return contains_best_viewers
 
 
@@ -167,16 +170,16 @@ def check_for_cancer(message: ChatMessage) -> bool:
     """First message made of >80% fancy-unicode lookalike characters (see cancer_filter.py)."""
     owner_test = CANCER_TEST_AS_OWNER and message.user.name.lower() == OWNER.lower()
     if not (message.first or owner_test):
-        print(f"[MAIN LOG] Cancer check skipped for {message.user.name}: not their first message")
+        logger.debug(f"Cancer check skipped for {message.user.name}: not their first message")
         return False
     ratio, count = cancer_ratio(message.text)
     is_cancer = is_cancer_message(message.text)
-    print(f"[MAIN LOG] Cancer check for {message.user.name}: ratio={ratio:.2f} chars={count} -> {is_cancer}")
+    logger.debug(f"Cancer check for {message.user.name}: ratio={ratio:.2f} chars={count} -> {is_cancer}")
     return is_cancer
 
 
 async def begin_ban_countdown(message: ChatMessage):
-    print(f"[MAIN LOG] Starting ban countdown for user: {message.user.name}")
+    logger.info(f"Starting ban countdown for user: {message.user.name}")
     await message.reply(
         f"Warning! You ({message.user.name}) will be bonked " +
         f"in {BAN_TIMEOUT} seconds! To avoid ban, type 'abort' in chat!"
@@ -185,15 +188,15 @@ async def begin_ban_countdown(message: ChatMessage):
         index = BAN_TIMEOUT - i
         await asyncio.sleep(1)
         is_aborted = await get_abort()
-        print(f"[MAIN LOG] Ban countdown tick: {index}s remaining | Aborted status: {is_aborted}")
+        logger.debug(f"Ban countdown tick: {index}s remaining | Aborted status: {is_aborted}")
         if (index < 4):
             await message.reply(str(index) + " " + message.user.name + " BOP")
     await asyncio.sleep(1)
     if (is_aborted):
-        print(f"[MAIN LOG] Ban countdown aborted for user: {message.user.name}")
+        logger.info(f"Ban countdown aborted for user: {message.user.name}")
         await message.reply("Your Life was spared!")
     else:
-        print(f"[MAIN LOG] Ban countdown completed. User {message.user.name} fate sealed.")
+        logger.info(f"Ban countdown completed. User {message.user.name} fate sealed.")
         await message.reply("YOUR FATE WAS SEALED! BONK BOP")
         if (message.first):
             return message.user
@@ -232,14 +235,14 @@ async def execute_queue_action(command_name: str, chat_bot=None, custom_arg: str
         if result is None:
             result = "No category choice is pending."
 
-    print(f"[QUEUE ACTION LOG] Executed '{command_name}' | Result: {result}")
+    logger.info(f"Executed '{command_name}' | Result: {result}")
 
     if result and chat_bot:
         try:
-            print(f"[QUEUE ACTION LOG] Sending message to Twitch chat room: {TARGET_CHANNEL}")
+            logger.debug(f"Sending message to Twitch chat room: {TARGET_CHANNEL}")
             await chat_bot.send_message(TARGET_CHANNEL, result)
         except Exception as exc:
-            print(f"[QUEUE ACTION ERROR] Failed to send chat message: {exc}")
+            logger.exception(f"Failed to send chat message: {exc}")
 
     return result
 
@@ -298,10 +301,10 @@ async def check_message_for_queue(msg: ChatMessage, twitch):
 async def check_message_for_violations(bot: Chat, message: ChatMessage) -> bool:
     is_bot = check_for_bot(message.text) or check_for_cancer(message)
     if (is_bot):
-        print(f"[MAIN LOG] Violation detected in message: '{message.text}' by user: {message.user.name}")
+        logger.info(f"Violation detected in message: '{message.text}' by user: {message.user.name}")
         to_ban = await begin_ban_countdown(message)
         if (to_ban):
-            print(f"[MAIN LOG] Banning user via Twitch API: {to_ban.name} (ID: {to_ban.id})")
+            logger.info(f"Banning user via Twitch API: {to_ban.name} (ID: {to_ban.id})")
             await bot.twitch.ban_user(
                 BROADCASTER_ID,
                 MODERATOR_ID,
@@ -314,14 +317,14 @@ async def check_message_for_violations(bot: Chat, message: ChatMessage) -> bool:
 
 
 async def on_ready(ready_event: EventData):
-    print('Bot is ready for work, joining channels')
-    print(f"[MAIN LOG] Joining room: {TARGET_CHANNEL}")
+    logger.info('Bot is ready for work, joining channels')
+    logger.info(f"Joining room: {TARGET_CHANNEL}")
     await ready_event.chat.join_room(TARGET_CHANNEL)
 
 
 async def check_message_for_skip(bot: Chat, msg: ChatMessage):
     if (msg.text.lower() == "skip"):
-        print(f"[MAIN LOG] received SKIP command from user {msg.user.name}")
+        logger.info(f"received SKIP command from user {msg.user.name}")
         write_to_file(msg.user.name, INTERFACE)
         await asyncio.sleep(1)
         return True
@@ -329,14 +332,14 @@ async def check_message_for_skip(bot: Chat, msg: ChatMessage):
 
 
 def write_to_file(string: str, filename: str) -> None:
-    print(f"[MAIN LOG] Writing string '{string}' to file: {filename}")
+    logger.debug(f"Writing string '{string}' to file: {filename}")
     with open(filename, mode="w") as file_object:
         file_object.write(string)
 
 
 async def check_message_for_abort(msg: ChatMessage):
     if (msg.text.lower() == "abort"):
-        print(f"[MAIN LOG] received ABORT command from user {msg.user.name}")
+        logger.info(f"received ABORT command from user {msg.user.name}")
         await set_abort(True)
         await asyncio.sleep(BAN_TIMEOUT)
         return True
@@ -345,13 +348,13 @@ async def check_message_for_abort(msg: ChatMessage):
 
 async def check_message_for_music_hints(msg: ChatMessage):
     if msg.text[:5] == "hints":
-        print(f"[MAIN LOG] hints requested by {msg.user.name}")
+        logger.info(f"hints requested by {msg.user.name}")
         await msg.reply(f"Here are the music hints:{MUSIC_HINTS}")
 
 
 async def set_abort(set_to: bool):
     global ABORT
-    print(f"[MAIN LOG] Global ABORT set to: {set_to}")
+    logger.debug(f"Global ABORT set to: {set_to}")
     ABORT = set_to
 
 
@@ -360,7 +363,7 @@ async def get_abort():
 
 
 async def reply_command(cmd: ChatCommand):
-    print(f"[MAIN LOG] Received chat command: !{cmd.name} with params: {cmd.parameter}")
+    logger.info(f"Received chat command: !{cmd.name} with params: {cmd.parameter}")
     if len(cmd.parameter) == 0:
         await cmd.reply('you did not tell me what to reply with')
     else:
@@ -369,10 +372,10 @@ async def reply_command(cmd: ChatCommand):
 
 async def check_message_for_song(msg: ChatMessage):
     clean_text = msg.text.lower().replace(" ", "")
-    print(f"[MAIN LOG] Testing message for song trigger: '{clean_text}'")
+    logger.debug(f"Testing message for song trigger: '{clean_text}'")
     for game, songs, scene, wait in SONG_GAMES:
         if clean_text in songs:
-            print(f"[MAIN LOG] Matched {game} song: {clean_text}")
+            logger.info(f"Matched {game} song: {clean_text}")
             await play_me(songs[clean_text], SCENE_DICT[scene], sleep_time=wait)
             break
 
@@ -394,12 +397,12 @@ LAST_DEX = max(dex_max for _, dex_max in GEN_POKE_DICT.values())
 def random_pokemon(dex_min, dex_max):
     """A random dex number from dex_min to dex_max, both ends included."""
     chosen = random.randint(dex_min, dex_max)
-    print(f"[MAIN LOG] Selected random pokemon index {chosen} between {dex_min} and {dex_max}")
+    logger.debug(f"Selected random pokemon index {chosen} between {dex_min} and {dex_max}")
     return chosen
 
 
 def poke_logger(dex: int):
-    print(f"[MAIN LOG] Logging pokemon dex #{dex} to file {POKE_LOG}")
+    logger.debug(f"Logging pokemon dex #{dex} to file {POKE_LOG}")
     with open(POKE_LOG, "a") as log_file:
         log_file.write(str(dex) + "\n")
 
@@ -431,7 +434,7 @@ async def check_message_for_pokemon(msg: ChatMessage):
             dex = random_pokemon(1, LAST_DEX)
         poke_logger(dex)
 
-        print(f"[MAIN LOG] Enqueuing Pokémon event for dex #{dex}")
+        logger.info(f"Enqueuing Pokémon event for dex #{dex}")
         await queue_pokemon(dex)
 
 
@@ -443,13 +446,13 @@ async def check_message_for_tom_scott(msg: ChatMessage):
     tomwords = ["tom", "scott"]
     words = msg.text.split(" ")
     if words[0].lower() == "where":
-        print("WHERE MSG for tom scott")
+        logger.info("WHERE MSG for tom scott")
         await play_me(None, SCENE_DICT["where"], sleep_time=5)
     elif words[0].lower() == "what":
-        print("WHAT MSG for tom scott")
+        logger.info("WHAT MSG for tom scott")
         await play_me(None, SCENE_DICT["what"], sleep_time=5)
     elif tomtest("welcome", words):
-        print("WELCOME MSG for tom scott")
+        logger.info("WELCOME MSG for tom scott")
         await play_me(None, SCENE_DICT["welcome"], sleep_time=5)
     else:
         for tomword in tomwords:
@@ -462,7 +465,7 @@ async def check_message_for_outtake(msg: ChatMessage):
     words = msg.text.split(" ")
     if words[0].lower() == "outtake":
         if msg.user.name.lower() == OWNER.lower():
-            print("Status: Outtake")
+            logger.info("Status: Outtake")
             await play_me(None, SCENE_DICT["outtake"], sleep_time=7)
 
 
@@ -473,7 +476,7 @@ async def run_check(check, *args, **kwargs):
         return await check(*args, **kwargs)
     except Exception as exc:
         name = getattr(check, "__name__", repr(check))
-        print(f"[MAIN LOG ERROR] {name} failed: {exc!r}")
+        logger.exception(f"{name} failed: {exc!r}")
         return None
 
 
@@ -481,7 +484,7 @@ class InheritedBot(Chat):
     COOLDOWN_DICT = {}
 
     async def on_message(self, msg):
-        print(f"[MAIN LOG] Received message event: [{msg.room.name}] {msg.user.name}: '{msg.text}'")
+        logger.debug(f"Received message event: [{msg.room.name}] {msg.user.name}: '{msg.text}'")
         is_invalid = await run_check(check_message_for_violations, self, msg)
         await run_check(check_message_for_skip, self, msg)
         await run_check(check_message_for_spin, self, msg)
@@ -494,18 +497,14 @@ class InheritedBot(Chat):
         await run_check(check_message_for_queue, msg, _twitch)
         await run_check(check_message_for_tom_scott, msg)
         await run_check(check_message_for_outtake, msg)
-        print("is abort:" + str(is_abort))
+        logger.debug(f"is abort: {is_abort}")
         if (is_abort):
-            print("ABORTED")
+            logger.info("ABORTED")
             await set_abort(False)
-        if (not is_invalid):
-            print(f"in {msg.room.name}, {msg.user.name} said {msg.text}")
-        else:
-            print(
-                f"{msg.user.name} Sent an NAUGHTY message in {msg.room.name}!"
-                )
+        if is_invalid:
+            logger.info(f"{msg.user.name} Sent an NAUGHTY message in {msg.room.name}!")
         if not is_invalid:
-            print(f"[MAIN LOG] Pushing valid chat message to overlay: {msg.user.name}")
+            logger.debug(f"Pushing valid chat message to overlay: {msg.user.name}")
             await push_overlay_event({
                 "type": "chat",
                 "user": msg.user.name,
@@ -523,7 +522,7 @@ async def listen_for_overlay_commands(chat_bot):
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.ws_connect(uri, timeout=aiohttp.ClientTimeout(total=2)) as ws:
-                    print("[WS LOG] Connected to overlay server WebSocket command listener.")
+                    logger.info("Connected to overlay server WebSocket command listener.")
                     async for msg in ws:
                         if stop_event.is_set():
                             break
@@ -532,7 +531,7 @@ async def listen_for_overlay_commands(chat_bot):
                             if data.get("type") == "queue_command":
                                 cmd = (data.get("command") or "").lower().strip()
                                 arg = data.get("arg")
-                                print(f"[WS LOG] Received queue command via WebSocket: {cmd} {arg or ''}")
+                                logger.info(f"Received queue command via WebSocket: {cmd} {arg or ''}")
                                 try:
                                     result = await execute_queue_action(
                                         cmd,
@@ -540,13 +539,15 @@ async def listen_for_overlay_commands(chat_bot):
                                         custom_arg=arg,
                                     )
                                 except Exception as exc:
-                                    print(f"[QUEUE ACTION ERROR] '{cmd}' failed: {exc}")
+                                    logger.exception(f"Queue command '{cmd}' failed: {exc}")
                                     result = f"Command '{cmd}' failed: {exc}"
                                 if result:
                                     await push_overlay_event({"type": "log", "message": result})
                         elif msg.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR):
                             break
-        except Exception:
+        except Exception as exc:
+            # The usual case: the overlay server is not up (yet). Try again in three seconds.
+            logger.debug(f"No connection to the overlay server's command listener: {exc!r}")
             # Sleep in small increments so shutdown is responsive
             for _ in range(3):
                 if stop_event.is_set():
@@ -560,15 +561,15 @@ async def run():
     global stop_event
     stop_event = asyncio.Event()
 
-    print("Bot starting in 2 seconds...")
+    logger.info("Bot starting in 2 seconds...")
     await asyncio.sleep(2)
-    print(f"[MAIN LOG] Initializing Twitch client with Client ID: {client_id[:5]}...")
+    logger.debug(f"Initializing Twitch client with Client ID: {client_id[:5]}...")
     twitch = await Twitch(client_id, client_secret)
     global _twitch
     _twitch = twitch
 
     async def my_user_auth_function(twitch, user_scope):
-        print("[MAIN LOG] Authenticating user via the default browser")
+        logger.info("Authenticating user via the default browser")
         auth = UserAuthenticator(twitch, user_scope, force_verify=False)
 
         return await auth.authenticate()
@@ -578,7 +579,7 @@ async def run():
         USER_SCOPE,
         storage_path=TOKEN_FILE,
         auth_generator_func=my_user_auth_function)
-    print(f"[MAIN LOG] Binding UserAuthenticationStorageHelper with token path: {TOKEN_FILE}")
+    logger.debug(f"Binding UserAuthenticationStorageHelper with token path: {TOKEN_FILE}")
     await helper.bind()
 
     chat = await InheritedBot(twitch)
@@ -588,38 +589,38 @@ async def run():
 
     chat.register_command('reply', reply_command)
 
-    print("[MAIN LOG] Starting Chat Client...")
+    logger.info("Starting Chat Client...")
     chat.start()
 
     # Launch dashboard WebSocket command listener
     asyncio.create_task(listen_for_overlay_commands(chat))
 
-    print("[MAIN LOG] Initializing video queue in websocket module...")
+    logger.debug("Initializing video queue in websocket module...")
     await start_video_queue()
 
-    print("[MAIN LOG] Toggling webcam active status...")
+    logger.debug("Toggling webcam active status...")
     await toggle_webcam_active()
 
-    print(f"[MAIN LOG] Opening activity feed: {SE_ACTIVITY_FEED_URL}")
+    logger.info(f"Opening activity feed: {SE_ACTIVITY_FEED_URL}")
     webbrowser.open(SE_ACTIVITY_FEED_URL)
 
-    print(f"[MAIN LOG] Opening playlist: {BACKUP_PLAYLIST}")
+    logger.info(f"Opening playlist: {BACKUP_PLAYLIST}")
     webbrowser.open(BACKUP_PLAYLIST)
 
     spin = False
 
-    print("[MAIN LOG] Launching auto_spinner task...")
+    logger.debug("Launching auto_spinner task...")
     asyncio.create_task(auto_spinner(spin))
 
     try:
         if IN_OBS:
-            print("[MAIN LOG] Waiting on stop_event (IN_OBS mode)...")
+            logger.debug("Waiting on stop_event (IN_OBS mode)...")
             await stop_event.wait()
         else:
-            print("[MAIN LOG] Running in CLI mode. Waiting for user ENTER key...")
+            logger.info("Running in CLI mode. Waiting for user ENTER key...")
             input('press ENTER to stop\n')
     finally:
-        print("[MAIN LOG] Cleanup started: stopping chat client and closing Twitch connection.")
+        logger.info("Cleanup started: stopping chat client and closing Twitch connection.")
         chat.stop()
         await twitch.close()
 
@@ -632,20 +633,20 @@ node_process = None
 
 def start_bot():
     global bot_thread
-    print("[MAIN LOG] start_bot() called.")
+    logger.debug("start_bot() called.")
     if bot_thread and bot_thread.is_alive():
-        print("[MAIN LOG] bot_thread is already alive. Skipping start_bot().")
+        logger.info("bot_thread is already alive. Skipping start_bot().")
         return
     bot_thread = threading.Thread(target=run_bot, daemon=True)
     bot_thread.start()
-    print("[MAIN LOG] Launched bot_thread.")
+    logger.info("Launched bot_thread.")
 
 
 def stop_bot():
     global bot_thread, stop_event, loop
-    print("[MAIN LOG] stop_bot() called.")
+    logger.debug("stop_bot() called.")
     if loop and loop.is_running() and stop_event is not None:
-        print("[MAIN LOG] Signaling stop_event threadsafe...")
+        logger.debug("Signaling stop_event threadsafe...")
 
         # Set the stop event and cancel all remaining asyncio tasks, in one step inside the loop.
         # As two separate calls, the bot could finish and close its loop between them, and the
@@ -657,17 +658,17 @@ def stop_bot():
         try:
             loop.call_soon_threadsafe(_stop_and_cancel_tasks)
         except RuntimeError:
-            print("[MAIN LOG] The bot's loop was already closed.")
+            logger.warning("The bot's loop was already closed.")
 
     if bot_thread and bot_thread.is_alive():
-        print("[MAIN LOG] Joining bot_thread with timeout=3s...")
+        logger.debug("Joining bot_thread with timeout=3s...")
         bot_thread.join(timeout=3)
-        print("[MAIN LOG] bot_thread join finished.")
+        logger.debug("bot_thread join finished.")
 
 
 def run_bot():
     global loop
-    print("[MAIN LOG] run_bot() starting new event loop...")
+    logger.debug("run_bot() starting new event loop...")
     local_loop = asyncio.new_event_loop()
     loop = local_loop
     asyncio.set_event_loop(local_loop)
@@ -676,41 +677,41 @@ def run_bot():
         local_loop.run_until_complete(run())
     except asyncio.CancelledError:
         # stop_bot() cancels the loop's tasks: that is a normal stop, not an error.
-        print("[MAIN LOG] run_bot() was cancelled by stop_bot().")
+        logger.info("run_bot() was cancelled by stop_bot().")
     finally:
-        print("[MAIN LOG] Closing local event loop in run_bot().")
+        logger.debug("Closing local event loop in run_bot().")
         local_loop.close()
 
 
 def script_load(settings):
     global node_process
-    print("[MAIN LOG] OBS script_load() called.")
+    logger.info("OBS script_load() called.")
     server_dir = str(OVERLAY_DIR)
-    print(f"[MAIN LOG] Starting node server process in {server_dir}...")
+    logger.info(f"Starting node server process in {server_dir}...")
     node_process = subprocess.Popen(
         ["node", "server.js"],
         cwd=server_dir,
         creationflags=subprocess.CREATE_NEW_CONSOLE,   # keep node's status window visible (no_console.py skips explicit flags)
     )
-    print(f"[MAIN LOG] Node process PID: {node_process.pid}")
+    logger.info(f"Node process PID: {node_process.pid}")
     start_bot()
 
 
 def script_unload():
-    print("[MAIN LOG] OBS script_unload() called.")
+    logger.info("OBS script_unload() called.")
     stop_bot()
     global node_process
     if node_process:
-        print(f"[MAIN LOG] Terminating node process PID: {node_process.pid}")
+        logger.info(f"Terminating node process PID: {node_process.pid}")
         try:
             # Force kill the process tree on Windows to ensure node and sub-threads die
             subprocess.run(["taskkill", "/F", "/T", "/PID", str(node_process.pid)], capture_output=True)
         except Exception as e:
-            print(f"[MAIN LOG ERROR] Failed to kill node process: {e}")
+            logger.exception(f"Failed to kill node process: {e}")
         node_process = None
-        print("[MAIN LOG] Node process terminated.")
+        logger.info("Node process terminated.")
 
 
 if __name__ == "__main__" and not IN_OBS:
-    print("[MAIN LOG] Running main script directly.")
+    logger.info("Running main script directly.")
     asyncio.run(run())

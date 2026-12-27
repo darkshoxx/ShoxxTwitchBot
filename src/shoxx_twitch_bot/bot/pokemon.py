@@ -2,10 +2,13 @@
 # so the Pokemon generator can't pop up a console and steal focus from the game.
 from shoxx_twitch_bot.bot import no_console  # noqa: F401
 import asyncio
+import logging
 import os
 import requests
 from WhoDisPokemon.main import prepare_answer, prepare_question
 from shoxx_twitch_bot.paths import VIDEOS_DIR
+
+logger = logging.getLogger(__name__)
 
 OUTPUT_FOLDER = VIDEOS_DIR / "Pokemon"
 OUTPUT_QUESTION = os.path.join(OUTPUT_FOLDER, "question.mp4")
@@ -40,7 +43,7 @@ async def get_pokemon_type_list(poke_type: str):
     try:
         response = await asyncio.to_thread(requests.get, base_url, timeout=5)
         if response.status_code != 200:
-            print(f"[POKEMON ERROR LOG] PokéAPI returned status {response.status_code}")
+            logger.error(f"PokéAPI returned status {response.status_code}")
             return []
 
         data = response.json()
@@ -53,7 +56,8 @@ async def get_pokemon_type_list(poke_type: str):
                 my_list.append(poke_id)
         return my_list
     except Exception as exc:
-        print(f"[POKEMON ERROR LOG] Failed to fetch type list for '{poke_type}': {exc}")
+        logger.error(f"Failed to fetch type list for '{poke_type}': {exc!r}",
+                     exc_info=logger.isEnabledFor(logging.DEBUG))
         return []
 
 

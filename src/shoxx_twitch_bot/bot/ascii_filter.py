@@ -16,7 +16,10 @@ The bot calls check_message_for_filter for every chat message.
 From a console, with OBS running and OBS_PW set:
     python -c "import asyncio; from shoxx_twitch_bot.bot.ascii_filter import set_filter_param; asyncio.run(set_filter_param('cells_h', 80))"
 """
+import logging
 import os
+
+logger = logging.getLogger(__name__)
 
 FILTER_SOURCE_NAME = "5 Facecam Import for Server"
 FILTER_NAME = "Phase-E"
@@ -49,13 +52,13 @@ async def set_filter_param(param: str, value):
         finally:
             ws.disconnect()
     except Exception as exc:
-        print(f"[WS ERROR LOG] set_filter_param failed: {exc}")
+        logger.error(f"set_filter_param failed: {exc!r}", exc_info=logger.isEnabledFor(logging.DEBUG))
 
 
 async def check_message_for_filter(msg):
     text = msg.text.strip()
     if text.lower() == "!ascii":
-        print(f"[MAIN LOG] ASCII filter params requested by {msg.user.name}")
+        logger.info(f"ASCII filter params requested by {msg.user.name}")
         parts = []
         for name, p in FILTER_PARAMS.items():
             if p["type"] == "bool":
@@ -65,7 +68,7 @@ async def check_message_for_filter(msg):
         await msg.reply("ASCII filter params: " + "  |  ".join(parts))
         return
     if text.lower() == "!asciidefault":
-        print(f"[MAIN LOG] Resetting ASCII filter parameters to defaults via request from {msg.user.name}")
+        logger.info(f"Resetting ASCII filter parameters to defaults via request from {msg.user.name}")
         for name, p in FILTER_PARAMS.items():
             await set_filter_param(name, p["default"])
         await msg.reply("ASCII filter reset to defaults.")
@@ -104,6 +107,6 @@ async def check_message_for_filter(msg):
         await msg.reply(f"Invalid value '{raw_value}' for {param}.")
         return
 
-    print(f"[MAIN LOG] Setting filter param '{param}' to {value}")
+    logger.info(f"Setting filter param '{param}' to {value}")
     await set_filter_param(param, value)
     await msg.reply(f"ASCII filter: {param} set to {value}.")

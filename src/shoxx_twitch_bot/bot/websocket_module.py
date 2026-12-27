@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import os
 import random
 import urllib.parse
@@ -6,6 +7,8 @@ import aiohttp
 from dotenv import load_dotenv
 from shoxx_twitch_bot.bot.pokemon import generate_question_video, generate_answer_video
 from shoxx_twitch_bot.paths import ENV_FILE, VIDEOS_DIR
+
+logger = logging.getLogger(__name__)
 
 ENV = str(ENV_FILE)
 load_dotenv(ENV)
@@ -78,7 +81,7 @@ _main_loop: asyncio.AbstractEventLoop = None
 
 async def push_overlay_event(payload: dict):
     """POST to overlay server with stream draining to flush TCP buffers immediately."""
-    print(f"[WS LOG] Pushing overlay event payload to {OVERLAY_URL}: {payload}")
+    logger.debug(f"Pushing overlay event payload to {OVERLAY_URL}: {payload}")
     try:
         async with aiohttp.ClientSession() as session:
             async with session.post(
@@ -86,10 +89,11 @@ async def push_overlay_event(payload: dict):
                 json=payload,
                 timeout=aiohttp.ClientTimeout(total=2),
             ) as resp:
-                print(f"[WS LOG] POST response status code: {resp.status}")
+                logger.debug(f"POST response status code: {resp.status}")
                 await resp.read()
     except Exception as exc:
-        print(f"[WS ERROR LOG] push_overlay_event failed: {exc}")
+        # Happens for every event while the overlay server is down: the place in the code only at DEBUG.
+        logger.error(f"push_overlay_event failed: {exc!r}", exc_info=logger.isEnabledFor(logging.DEBUG))
 
 
 def _enqueue_payload(payload: dict):
@@ -101,29 +105,29 @@ def _enqueue_payload(payload: dict):
             current_loop = None
 
         if current_loop is _main_loop:
-            print(f"[WS LOG] Direct put to queue on main loop: {payload}")
+            logger.debug(f"Direct put to queue on main loop: {payload}")
             _video_queue.put_nowait(payload)
         else:
-            print(f"[WS LOG] Threadsafe scheduling put to queue from secondary thread: {payload}")
+            logger.debug(f"Threadsafe scheduling put to queue from secondary thread: {payload}")
             _main_loop.call_soon_threadsafe(_video_queue.put_nowait, payload)
     else:
-        print("[WS WARNING LOG] _video_queue or _main_loop is None! Cannot enqueue item.")
+        logger.warning("_video_queue or _main_loop is None! Cannot enqueue item.")
 
 
 async def queue_pokemon(dex: int):
     """Enqueues a Pokémon event payload for sequential processing."""
-    print(f"[WS LOG] Enqueuing pokemon event for dex #{dex}")
+    logger.info(f"Enqueuing pokemon event for dex #{dex}")
     _enqueue_payload({"type": "pokemon", "dex": dex})
 
 
 async def _video_consumer():
     """Single consumer — handles sequential playback and on-demand video generation."""
-    print("[WS LOG] _video_consumer task loop started.")
+    logger.debug("_video_consumer task loop started.")
     while True:
         try:
-            print("[WS LOG] Worker waiting on _video_queue.get()...")
+            logger.debug("Worker waiting on _video_queue.get()...")
             payload = await _video_queue.get()
-            print(f"[WS LOG] Worker retrieved item from queue: {payload}")
+            logger.debug(f"Worker retrieved item from queue: {payload}")
 
             event_type = payload.get("type", "video")
 
@@ -131,27 +135,27 @@ async def _video_consumer():
                 dex = payload["dex"]
 
                 # 1. Generate Question Video on demand
-                print(f"[WS LOG] Consumer generating question video for dex #{dex}")
+                logger.info(f"Consumer generating question video for dex #{dex}")
                 await asyncio.to_thread(generate_question_video, dex)
                 await asyncio.sleep(0.5)
 
                 # Push Question Video
                 q_src = f"/assets/videos/{POKE_VID_DICT['question']}"
-                print(f"[WS LOG] Pushing question video alert: {q_src}")
+                logger.debug(f"Pushing question video alert: {q_src}")
                 await push_overlay_event({"type": "video", "src": q_src, "duration": POKE_QUEST_WAIT})
 
                 # 2. Wait display delay before generating answer
-                print("[WS LOG] Sleeping 12 seconds for chat guessing window...")
+                logger.debug("Sleeping 12 seconds for chat guessing window...")
                 await asyncio.sleep(12)
 
                 # 3. Generate Answer Video on demand
-                print(f"[WS LOG] Consumer generating answer video for dex #{dex}")
+                logger.info(f"Consumer generating answer video for dex #{dex}")
                 await asyncio.to_thread(generate_answer_video, dex)
                 await asyncio.sleep(0.5)
 
                 # Push Answer Video
                 a_src = f"/assets/videos/{POKE_VID_DICT['answer']}"
-                print(f"[WS LOG] Pushing answer video alert: {a_src}")
+                logger.debug(f"Pushing answer video alert: {a_src}")
                 await push_overlay_event({"type": "video", "src": a_src, "duration": POKE_ANS_WAIT})
                 await asyncio.sleep(10)
 
@@ -160,29 +164,29 @@ async def _video_consumer():
                     payload["duration"] = await resolve_video_duration(payload["src"], payload.get("duration"))
                 await push_overlay_event(payload)
                 duration = payload.get("duration") or FALLBACK_VIDEO_SECONDS
-                print(f"[WS LOG] Sleeping for duration of video: {duration:.1f}s")
+                logger.debug(f"Sleeping for duration of video: {duration:.1f}s")
                 await asyncio.sleep(duration)
 
             _video_queue.task_done()
-            print("[WS LOG] Video task completed. Task_done called.")
+            logger.debug("Video task completed. Task_done called.")
         except Exception as exc:
-            print(f"[WS ERROR LOG] Exception inside _video_consumer loop: {exc}")
+            logger.exception(f"Exception inside _video_consumer loop: {exc}")
 
 
 async def start_video_queue():
     """Call once inside the running event loop to initialize queue and consumer."""
     global _video_queue, _consumer_task, _main_loop
     _main_loop = asyncio.get_running_loop()
-    print(f"[WS LOG] start_video_queue called inside loop ID: {id(_main_loop)}")
+    logger.debug(f"start_video_queue called inside loop ID: {id(_main_loop)}")
     _video_queue = asyncio.Queue()
     _consumer_task = asyncio.create_task(_video_consumer())
-    print(f"[WS LOG] Queue initialized and _consumer_task created: {_consumer_task}")
+    logger.debug(f"Queue initialized and _consumer_task created: {_consumer_task}")
 
 
 async def play_video(src: str, duration=None):
     """Tell the alerts overlay to play a video through the queue.
     duration is only a fallback; the real length of the file is used when it can be read."""
-    print(f"[WS LOG] play_video called with src='{src}', duration={duration}")
+    logger.info(f"play_video called with src='{src}', duration={duration}")
     _enqueue_payload({"type": "video", "src": src, "duration": duration})
 
 
@@ -202,7 +206,7 @@ async def toggle_webcam_active():
         ))
         ws.disconnect()
     except Exception as exc:
-        print(f"[WS ERROR LOG] toggle_webcam_active failed: {exc}")
+        logger.error(f"toggle_webcam_active failed: {exc!r}", exc_info=logger.isEnabledFor(logging.DEBUG))
 
 _ASSET_ROOT = str(VIDEOS_DIR)
 
@@ -247,7 +251,7 @@ def _probe_seconds(path: str):
             _duration_cache[path] = (mtime, seconds)
             return seconds
     except Exception as exc:
-        print(f"[WS ERROR LOG] Could not read video length of {path}: {exc}")
+        logger.warning(f"Could not read video length of {path}: {exc!r}")
     return None
 
 
@@ -256,10 +260,10 @@ async def resolve_video_duration(src: str, fallback=None) -> float:
     seconds = await asyncio.to_thread(_probe_seconds, _src_to_path(src))
     if seconds:
         total = min(seconds, MAX_VIDEO_SECONDS) + VIDEO_PAD_SECONDS
-        print(f"[WS LOG] {src}: real length {seconds:.1f}s -> holding queue for {total:.1f}s")
+        logger.debug(f"{src}: real length {seconds:.1f}s -> holding queue for {total:.1f}s")
         return total
     used = fallback or FALLBACK_VIDEO_SECONDS
-    print(f"[WS LOG] {src}: length unreadable, using fallback {used}s")
+    logger.info(f"{src}: length unreadable, using fallback {used}s")
     return used
 
 

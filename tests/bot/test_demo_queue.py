@@ -51,10 +51,16 @@ def test_load_keeps_submissions_and_rebuilds_usuals_from_the_label_file(isolated
     assert saved_queue(isolated) == dq._queue
 
 
-def test_load_with_a_broken_file_starts_empty(isolated):
+def errors_and_warnings(caplog):
+    return [(record.levelname, record.getMessage()) for record in caplog.records if record.levelno >= 30]
+
+
+def test_load_with_a_broken_file_starts_empty(isolated, caplog):
     (isolated.tmp / "current-queue.json").write_text("{not json", encoding="utf-8")
     dq.load_queue()
     assert dq._queue == []
+    ((level, text),) = errors_and_warnings(caplog)          # and it is no longer silent
+    assert level == "ERROR" and "cannot be read; starting with an empty queue" in text
 
 
 @pytest.mark.parametrize("content", ['{"oops": 1}', '"text"', "5", "[1, 2]", '[{"game": "no type"}]', "null"])
@@ -176,16 +182,29 @@ def test_queue_is_open_asks_the_server(isolated):
     assert isolated.http.urls("GET") == ["http://localhost:3000/layout"] * 2
 
 
-def test_queue_counts_as_closed_when_the_server_is_down(isolated):
+def test_queue_counts_as_closed_when_the_server_is_down(isolated, caplog):
     isolated.http.layout = {"queue_open": True}
     isolated.http.fail = True
     assert run(dq.queue_is_open()) is False
+    ((level, text),) = errors_and_warnings(caplog)
+    assert level == "WARNING" and "treating it as closed" in text
 
 
-def test_open_and_close_tell_the_server(isolated):
+def test_open_and_close_tell_the_server(isolated, caplog):
     assert run(dq.cmd_open()) == "Queue is now open! Use !enter to join."
     assert run(dq.cmd_close()) == "Queue is now closed."
     assert isolated.http.urls("POST") == ["http://localhost:3000/queue/open", "http://localhost:3000/queue/close"]
+    assert errors_and_warnings(caplog) == []
+    assert [record.getMessage() for record in caplog.records if record.name.endswith("demo_queue")] == [
+        "Queue: opened.", "Queue: closed."]
+
+
+def test_open_with_the_server_down_is_logged(isolated, caplog):
+    """The reply in chat stays the same; the log says that the overlay was not told."""
+    isolated.http.fail = True
+    assert run(dq.cmd_open()) == "Queue is now open! Use !enter to join."
+    ((level, text),) = errors_and_warnings(caplog)
+    assert level == "WARNING" and text.startswith("The overlay server was not told (/queue/open)")
 
 
 def test_open_and_close_survive_a_server_that_is_down(isolated):

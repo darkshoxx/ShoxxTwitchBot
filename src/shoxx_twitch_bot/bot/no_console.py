@@ -13,13 +13,16 @@ Usage: `from shoxx_twitch_bot.bot import no_console` as the FIRST import of the 
 (pokemon.py does this).
 Importing it installs the patch; it does nothing on non-Windows systems.
 
-LOG_SPAWNS prints one line per child process: command + the file:line that started it.
+LOG_SPAWNS logs one line per child process: command + the file:line that started it.
 If a window ever shows up again, that line tells you who did it. Set it to False when happy.
 """
 
+import logging
 import os
 import subprocess
 import sys
+
+logger = logging.getLogger(__name__)
 
 LOG_SPAWNS = False
 CREATE_NO_WINDOW = 0x08000000
@@ -36,7 +39,7 @@ def _log_spawn(args, kwargs):
     while frame and os.path.basename(frame.f_code.co_filename) in ("subprocess.py", "no_console.py"):
         frame = frame.f_back
     where = f"{os.path.basename(frame.f_code.co_filename)}:{frame.f_lineno}" if frame else "?"
-    print(f"[SPAWN] {text[:160]} (from {where})")
+    logger.info(f"Child process: {text[:160]} (from {where})")
 
 
 def make_popen_class(base, windows: bool):

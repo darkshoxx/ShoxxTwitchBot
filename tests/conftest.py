@@ -7,7 +7,8 @@ The tests follow the two halves of the package in src/shoxx_twitch_bot:
 
 Everything runs in the one environment `TwitchBot`. This file holds what both halves need:
 
-1. `.env` is never loaded, so no real secret is in memory during a test.
+1. `.env` is never loaded, so no real secret is in memory during a test. The bot's log
+   set-up is switched off, so no log file is written.
 2. A guard fails any test that tries to write a file inside the repo.
 3. A guard fails any test that tries to reach the internet through urllib or requests.
 4. The test categories (see `pytest_collection_modifyitems` at the bottom).
@@ -33,6 +34,19 @@ for _p in (REPO, REPO / "src", TESTS):
 import dotenv  # noqa: E402
 
 dotenv.load_dotenv = lambda *args, **kwargs: False
+
+# ── 1b. No log file from the tests ────────────────────────────────────────────
+# The bot package sets up its log when it is imported (console and logs/bot.log). In the
+# tests that call does nothing; pytest collects the log records itself (fixture `caplog`).
+# tests/test_log.py keeps the real function and tries it with a temporary folder.
+import shoxx_twitch_bot.log as _log  # noqa: E402
+
+_log.real_setup_logging = _log.setup_logging      # kept under this name for tests/test_log.py
+_log.setup_logging = lambda *args, **kwargs: None
+# Every level is on during the tests, so that each log line is really built and `caplog` sees it.
+import logging  # noqa: E402
+
+logging.getLogger(_log.PACKAGE).setLevel(logging.DEBUG)
 
 _real_open = builtins.open
 # Folders inside the repo that the test tools themselves write to.

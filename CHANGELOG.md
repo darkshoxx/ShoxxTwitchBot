@@ -3,6 +3,23 @@
 All notable changes to this project are listed here, newest first.
 The version number lives in `pyproject.toml`. `stream-overlay/package.json` and its lock file follow it.
 
+## 1.4.0 - 2026-12-27
+
+Result of code review task 13 (logging).
+
+### Added
+
+- The bot has a log (`src/shoxx_twitch_bot/log.py`). Its messages have a level (`ERROR`, `WARNING`, `INFO`, `DEBUG`) and a time, and go to OBS's script log window as before and, new, to `logs/bot.log` (1 MB per file, the last five kept).
+- Optional setting `LOG_LEVEL` in `.env`. The default is `INFO`.
+- The demo queue reports what it does (entered, left, done, opened, closed) and no longer hides three kinds of error: a queue file that cannot be read, an overlay server that does not answer when asked whether the queue is open, and one that could not be told about a change. What the queue does in these cases is unchanged.
+- Unexpected errors are logged with the place in the code where they happened.
+
+### Changed
+
+- The bot's lines look different: `14:03:22 INFO    main: text` instead of `[MAIN LOG] text`.
+- The script log window is quieter. Every chat message and every check on it is now `DEBUG` and not shown by default; chat messages are therefore not kept in the log file unless `LOG_LEVEL=DEBUG` is set. Moderation actions are still shown.
+- The tools and the overlay server are unchanged.
+
 ## 1.3.1 - 2026-12-27
 
 Result of code review task 12 (continuous integration).

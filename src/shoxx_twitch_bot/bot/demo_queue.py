@@ -7,6 +7,7 @@ import asyncio
 import datetime
 import html
 import json
+import logging
 import os
 import re
 import zoneinfo
@@ -19,6 +20,8 @@ import aiohttp
 
 # DEMOS_PATH: folder with the day's demo shortcuts (files_writer.py builds files.txt from it).
 from shoxx_twitch_bot.paths import DATA_DIR, DEMOS_PATH
+
+logger = logging.getLogger(__name__)
 
 QUEUE_FILE  = os.path.join(DATA_DIR, "current-queue.json")
 DONE_FILE   = os.path.join(DATA_DIR, "done.txt")
@@ -66,15 +69,18 @@ def load_queue():
         with open(QUEUE_FILE, encoding="utf-8") as f:
             try:
                 _queue = json.load(f)
-            except Exception:
+            except Exception as exc:
+                logger.error(f"The queue file {QUEUE_FILE} cannot be read; starting with an empty queue: {exc!r}")
                 _queue = []
     else:
         _queue = []
     # Valid JSON is not enough: it must be a list of entries (for example after a manual edit).
     if not (isinstance(_queue, list)
             and all(isinstance(entry, dict) and "type" in entry for entry in _queue)):
+        logger.error(f"The queue file {QUEUE_FILE} does not hold a list of entries; starting with an empty queue.")
         _queue = []
     _rebuild_usuals()
+    logger.info(f"Queue loaded: {len(_queue)} entries.")
 
 
 def _remove_usual_label(label: str):
@@ -151,7 +157,8 @@ async def queue_is_open() -> bool:
             async with session.get(f"{SERVER}/layout", timeout=aiohttp.ClientTimeout(total=1)) as r:
                 data = await r.json()
                 return data.get("queue_open", False)
-    except Exception:
+    except Exception as exc:
+        logger.warning(f"Could not ask the overlay server whether the queue is open; treating it as closed: {exc!r}")
         return False
 
 
@@ -197,6 +204,7 @@ async def cmd_enter(msg, twitch=None) -> str:
             return f"@{user} You're already in the queue as '{user}'. To name your game, type !enter <game name>."
         unnamed["game"] = name
         _save()
+        logger.info(f"Queue: {user} named their submission '{name}'.")
         return f"@{user} Submission recorded: {name}"
 
     has_weightless = any(not entry["weight"] for entry in subs)
@@ -208,6 +216,7 @@ async def cmd_enter(msg, twitch=None) -> str:
         "submitted_at": datetime.datetime.utcnow().isoformat(),
     })
     _sort_queue()
+    logger.info(f"Queue: {user} entered" + (f" with '{name}'." if name else " without a game name."))
 
     if name:
         return f"@{user} Submission recorded: {name}"
@@ -224,6 +233,7 @@ def cmd_leave(msg) -> str:
 
     _queue[:] = [e for e in _queue if not (e["type"] == "submission" and e["user"].lower() == lower)]
     _save()
+    logger.info(f"Queue: {user} left ({len(subs)} submissions removed).")
     return f"@{user} Removed all your submissions from the queue."
 
 
@@ -425,6 +435,7 @@ async def cmd_next(twitch, broadcaster_id: str) -> str:
 
     entry = _queue.pop(0)
     _log_done(entry)
+    logger.info(f"Queue: done with {_format_entry(entry)}; {len(_queue)} entries left.")
 
     notes = []
     if entry["type"] == "usual":
@@ -454,21 +465,23 @@ async def cmd_next(twitch, broadcaster_id: str) -> str:
 
 
 async def _post_to_server(path: str):
-    """POST to the overlay server. A server that is down or slow is ignored."""
+    """POST to the overlay server. A server that is down or slow is not an error for the caller."""
     try:
         async with aiohttp.ClientSession() as session:
             await session.post(f"{SERVER}{path}", timeout=aiohttp.ClientTimeout(total=1))
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning(f"The overlay server was not told ({path}): {exc!r}")
 
 
 async def cmd_open() -> str:
     await _post_to_server("/queue/open")
+    logger.info("Queue: opened.")
     return "Queue is now open! Use !enter to join."
 
 
 async def cmd_close() -> str:
     await _post_to_server("/queue/close")
+    logger.info("Queue: closed.")
     return "Queue is now closed."
 
 

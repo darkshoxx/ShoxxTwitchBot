@@ -354,7 +354,7 @@ def test_message_without_badges(isolated, no_sleep):
 
 
 @pytest.mark.critical
-def test_one_failing_check_does_not_stop_the_others(isolated, no_sleep, monkeypatch, capsys):
+def test_one_failing_check_does_not_stop_the_others(isolated, no_sleep, monkeypatch, caplog):
     """A broken feature is logged; the checks after it and the chat overlay still run."""
     ran = []
 
@@ -369,7 +369,9 @@ def test_one_failing_check_does_not_stop_the_others(isolated, no_sleep, monkeypa
     run(on_message(FakeBot(), FakeMessage("hello", user="alice")))
     assert ran == ["hello"]                                           # a check after the broken one
     assert [e["type"] for e in isolated.http.events()] == ["chat"]    # and the overlay
-    assert "failed: RuntimeError('song feature is broken')" in capsys.readouterr().out
+    (error,) = [record for record in caplog.records if record.levelname == "ERROR"]
+    assert "failed: RuntimeError('song feature is broken')" in error.getMessage()
+    assert error.exc_info is not None                                 # with the place in the code
 
 
 def test_a_failing_spam_check_counts_as_no_spam(isolated, no_sleep, monkeypatch):
@@ -596,7 +598,7 @@ def test_stop_bot_stops_a_running_bot(monkeypatch):
     assert not main.bot_thread.is_alive()
 
 
-def test_stop_bot_survives_a_loop_that_closes_at_the_same_moment(monkeypatch, capsys):
+def test_stop_bot_survives_a_loop_that_closes_at_the_same_moment(monkeypatch, caplog):
     """The bot can finish on its own between stop_bot()'s check and its call into the loop.
     The call then fails with "Event loop is closed"; that used to end stop_bot() with an error."""
     class ClosingLoop:
@@ -610,7 +612,7 @@ def test_stop_bot_survives_a_loop_that_closes_at_the_same_moment(monkeypatch, ca
     monkeypatch.setattr(main, "stop_event", object())
     monkeypatch.setattr(main, "bot_thread", None)
     main.stop_bot()                              # returns quietly
-    assert "already closed" in capsys.readouterr().out
+    assert [record.levelname for record in caplog.records if "already closed" in record.getMessage()] == ["WARNING"]
 
 
 def test_stop_bot_before_the_bot_ever_ran_does_nothing(monkeypatch):
@@ -622,7 +624,7 @@ def test_stop_bot_before_the_bot_ever_ran_does_nothing(monkeypatch):
     main.stop_bot()                              # returns quietly
 
 
-def test_run_bot_treats_cancellation_as_a_normal_stop(monkeypatch, capsys):
+def test_run_bot_treats_cancellation_as_a_normal_stop(monkeypatch, caplog):
     """stop_bot() cancels the loop's tasks. That used to end the bot's thread with an
     unhandled CancelledError (an error in the OBS script log at every unload)."""
     async def cancelled_run():
@@ -632,7 +634,7 @@ def test_run_bot_treats_cancellation_as_a_normal_stop(monkeypatch, capsys):
     monkeypatch.setattr(main, "loop", None)
     main.run_bot()                               # does not raise
     assert main.loop.is_closed()
-    assert "cancelled by stop_bot" in capsys.readouterr().out
+    assert [record.levelname for record in caplog.records if "cancelled by stop_bot" in record.getMessage()] == ["INFO"]
     asyncio.set_event_loop(None)
 
 

@@ -223,6 +223,18 @@ The repo is the automation stack for the darkshoxx Twitch stream. It has three p
 - **Left to the user:** commit and push; the reviewer then reads the run. Tag `1.3.1` only when both jobs are green (the tag starts the release workflow). Dependabot alerts in the repo settings. Live check.
 - **For the procedure:** the split "fast on push, full on pull requests" should depend on measured run times. A workflow cannot be tried before a push, so part 3 of this task needs a correction round after the hand-over.
 
+- **Closed 2026-12-27:** the user switched on Dependabot alerts (46 open, all known from task 10: 44 `pillow`, 2 `minimatch`; parked until the Python upgrade, nothing dismissed) and did the live check in OBS. GitHub watches the packages named in `pyproject.toml`, not those in the lock files.
+
+### Task 13: Logging
+
+- **Report:** `13.md`.
+- **2026-12-27, part 1:** done. 8 entries. No logging set-up exists: 126 `print` calls in the bot with hand-written tags, no levels, no file; `demo_queue.py` reports nothing and hides three errors; every chat message is printed. Proposed: Python's `logging`, set up in one new file, console and a rotating file. Tools and overlay server proposed to stay as they are. Nothing was changed.
+- **2026-12-27, part 2:** the user accepted every recommendation and the new look of the log lines.
+- **2026-12-27, part 3:** done. New `src/shoxx_twitch_bot/log.py`, called from `bot/__init__.py`: console and `logs/bot.log` (1 MB, five kept), level from `LOG_LEVEL` in `.env`, default `INFO`. The bot's `print` calls are log calls with levels (136 log calls; one `print` is left on purpose in `pokemon.py`). `demo_queue.py` logs its three formerly silent places and what the queue does. Five catch-all places log the traceback. Chat messages are `DEBUG`. 552 Python tests (19 new), coverage 99%, 59 server tests, flake8 0. Tried for real outside OBS only.
+- **Version:** 1.3.1 before (tagged, release published), 1.4.0 after.
+- **Left to the user:** live check in OBS (script log window, `logs/bot.log`), commit and push, tag `1.4.0` after a green run.
+- **Not checked:** the bot inside OBS; the run on GitHub.
+
 ### Open point on version tags (2026-12-22)
 
 The user reported that the version number in `pyproject.toml` and the tags do not line up for one commit: the reviewer had already bumped the number to 1.0.2 for task 3 before the commit for 1.0.1 was made and tagged. The exact state of the tags has not been seen by the reviewer. From now on a task's part 3 starts only after the user has confirmed that the previous version is committed and tagged (added to the procedure).
@@ -262,7 +274,8 @@ All items were picked up in `9.md`. Passed on from there:
 
 - Task 10: `datetime.utcnow()` in `demo_queue.py` is deprecated from Python 3.12.
 - Fixed paths that tie the code to one machine: done in task 11 (`11.md`, entry 11.7). They are settings in `.env` with defaults now.
-- Task 13: about 400 `print` calls serve as the log; `except Exception: pass` around the calls to the overlay server in `demo_queue.py` hides errors.
+- Task 13: done in 1.4.0 (the "about 400 `print` calls" noted here earlier was wrong: 211 in `src/`, 126 of them in the bot). Still open from it: the tools (85 `print` calls) and the overlay server have no log file, by decision; the levels of the bot's messages were set from reading the code and may need moving after real streams.
+- For every later task: the tests switch the log set-up off and set the bot's logger to `DEBUG` (`tests/conftest.py`); a test that checks a message uses `caplog`, not printed output. Importing the bot package outside the tests creates `logs/bot.log`.
 - Task 14: type hints and docstrings are patchy.
 - Not for removal in any task: the stale `/set` route in `server.js` (with `OBS_SCENES` and the commented-out `setOBSSceneVisible`), autospin and the whole of `bot/wheel.py`. The user wants to keep them for a revival.
 - Work at import remains: `main.py` loads `.env` and reads the client secrets, `demo_queue.py` loads the queue file. Not proposed for a change, because it would alter the start-up order.

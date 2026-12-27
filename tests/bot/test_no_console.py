@@ -48,13 +48,14 @@ def test_nothing_is_added_on_other_systems():
     (("ffmpeg -version",), {}, "ffmpeg -version"),
     ((), {"args": ["ffprobe", 1]}, "ffprobe 1"),
 ])
-def test_spawn_log(monkeypatch, capsys, args, kwargs, text):
+def test_spawn_log(monkeypatch, caplog, args, kwargs, text):
     monkeypatch.setattr(no_console, "LOG_SPAWNS", True)
     cls = no_console.make_popen_class(RecordingBase, windows=False)
     cls(*args, **kwargs)
-    line = capsys.readouterr().out.strip()
-    assert line.startswith(f"[SPAWN] {text} (from ")
-    assert "test_no_console.py:" in line
+    (record,) = caplog.records
+    assert record.levelname == "INFO"
+    assert record.getMessage().startswith(f"Child process: {text} (from ")
+    assert "test_no_console.py:" in record.getMessage()
 
 
 def test_install_twice_changes_nothing(restore_popen):

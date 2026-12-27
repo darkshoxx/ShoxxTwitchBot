@@ -16,6 +16,7 @@ From a console, with the wheel program running:
     python -c "from shoxx_twitch_bot.bot.wheel import send_spin; send_spin()"
 """
 import asyncio
+import logging
 import math
 import random
 import socket
@@ -33,6 +34,8 @@ except ImportError:
 
 from shoxx_twitch_bot.bot.websocket_module import push_overlay_event
 
+logger = logging.getLogger(__name__)
+
 HOST = 'localhost'
 PORT = 5003
 OWNER = "darkshoxx"     # the only user who may switch autospin; same name as demo_queue.OWNER
@@ -41,21 +44,22 @@ auto_spin = False
 
 # ── the wheel program ─────────────────────────────────────────────────────────
 def send_spin():
-    print(f"[MAIN LOG] Connecting to socket {HOST}:{PORT} to send spin trigger...")
+    logger.debug(f"Connecting to socket {HOST}:{PORT} to send spin trigger...")
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             s.connect((HOST, PORT))
             s.sendall(b'Spin Wheel of Ixupi')
-            print("[MAIN LOG] Successfully sent 'Spin Wheel of Ixupi' socket message.")
+            logger.info("Successfully sent 'Spin Wheel of Ixupi' socket message.")
     except Exception as exc:
-        print(f"[MAIN LOG ERROR] Socket send_spin failed: {exc}")
+        # The usual case: the wheel program is not running.
+        logger.warning(f"Socket send_spin failed: {exc!r}")
 
 
 def put_wheel_in_foreground():
-    print("[MAIN LOG] Putting Wheel window in foreground...")
+    logger.debug("Putting Wheel window in foreground...")
     import pythoncom
     wheel_handles = get_wheel_handle_list()
-    print(f"[MAIN LOG] Found wheel handles: {wheel_handles}")
+    logger.debug(f"Found wheel handles: {wheel_handles}")
     for handle in wheel_handles:
         shell = the_client.Dispatch("WScript.Shell", pythoncom.CoInitialize())
         shell.SendKeys("%")
@@ -111,21 +115,21 @@ def kill_inactive_players(bot):
         timedelta = abs(math.floor(time.time() - cooldown))
         if timedelta > 60*10:
             players_to_kill.append(player)
-    print(f"[MAIN LOG] Removing inactive cooldown players: {players_to_kill}")
+    logger.debug(f"Removing inactive cooldown players: {players_to_kill}")
     for player in players_to_kill:
         bot.COOLDOWN_DICT.pop(player)
 
 
 async def check_message_for_spin(bot, msg):
     if (msg.text.lower() == "spin"):
-        print("received SPIN")
+        logger.debug("received SPIN")
         kill_inactive_players(bot)
         if msg.user.name in bot.COOLDOWN_DICT.keys():
             timedelta = abs(math.floor(
                 time.time() - bot.COOLDOWN_DICT[msg.user.name]
                 ))
             if timedelta < 60:
-                print(f"[MAIN LOG] {msg.user.name} failed spin due to cooldown ({60 - timedelta}s remaining)")
+                logger.info(f"{msg.user.name} failed spin due to cooldown ({60 - timedelta}s remaining)")
                 await msg.reply(
                     f"{msg.user.name} failed SPIN, still on " +
                     f"cooldown for {60 - timedelta} s"
@@ -136,10 +140,10 @@ async def check_message_for_spin(bot, msg):
                 success = random.sample(sample_list, 1)[0]
                 bot.COOLDOWN_DICT[msg.user.name] = round(time.time())
                 if success:
-                    print(f"[MAIN LOG] {msg.user.name} succeeded spin roll!")
+                    logger.info(f"{msg.user.name} succeeded spin roll!")
                     spin = True
                 else:
-                    print(f"[MAIN LOG] {msg.user.name} failed spin roll.")
+                    logger.info(f"{msg.user.name} failed spin roll.")
                     await msg.reply(
                         f"{msg.user.name} failed SPIN, better luck next time!"
                         )
@@ -148,7 +152,7 @@ async def check_message_for_spin(bot, msg):
             bot.COOLDOWN_DICT[msg.user.name] = round(time.time())
             spin = True
         if spin:
-            print(f"[MAIN LOG] {msg.user.name} successfully redeemed spin.")
+            logger.info(f"{msg.user.name} successfully redeemed spin.")
             await msg.reply(f"{msg.user.name} Successfully redeemed SPIN")
             send_spin()
             await push_overlay_event({"type": "spin", "user": msg.user.name})
@@ -160,12 +164,12 @@ async def toggle_autospin(msg):
     if msg.user.name.lower() == OWNER.lower():
         if msg.text.lower() == "auto":
             if auto_spin:
-                print(f"[MAIN LOG] {msg.user.name} turned off Autospin.")
+                logger.info(f"{msg.user.name} turned off Autospin.")
                 await msg.reply(
                     f"{msg.user.name} has turned off Autospin!"
                     )
             else:
-                print(f"[MAIN LOG] {msg.user.name} turned on Autospin.")
+                logger.info(f"{msg.user.name} turned on Autospin.")
                 await msg.reply(
                     f"{msg.user.name} has turned on Autospin!"
                     )
@@ -173,13 +177,13 @@ async def toggle_autospin(msg):
 
 
 async def auto_spinner(spin):
-    print(f"[MAIN LOG] auto_spinner task started. Initial spin arg: {spin}")
+    logger.debug(f"auto_spinner task started. Initial spin arg: {spin}")
     if spin:
         AUTO_SLEEP = 3*60
         while True:
             await asyncio.sleep(1)
 
             if auto_spin:
-                print("[MAIN LOG] auto_spin is enabled. Sending spin...")
+                logger.info("auto_spin is enabled. Sending spin...")
                 send_spin()
                 await asyncio.sleep(AUTO_SLEEP)
