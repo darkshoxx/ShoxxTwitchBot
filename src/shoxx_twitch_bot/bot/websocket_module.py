@@ -190,20 +190,38 @@ async def play_video(src: str, duration=None):
     _enqueue_payload({"type": "video", "src": src, "duration": duration})
 
 
+WEBCAM_INPUT = "BGRemoved Facecam"
+
+
+def _webcam_is_active(ws, obs_requests) -> bool:
+    """What OBS has stored for the webcam's Activate/Deactivate button.
+    A reply that cannot be read counts as active, which is OBS's own default."""
+    reply = ws.call(obs_requests.GetInputSettings(inputName=WEBCAM_INPUT))
+    settings = (getattr(reply, "datain", None) or {}).get("inputSettings") or {}
+    return bool(settings.get("active", True))
+
+
 async def toggle_webcam_active():
+    """Restart the webcam so that it always ends switched on.
+    The button in OBS only toggles: a camera that is on gets two presses (off, on),
+    a camera that is off gets one."""
     from obswebsocket import obsws, requests as obs_requests
     OBS_PW = os.getenv("OBS_PW")
+    press = obs_requests.PressInputPropertiesButton
     try:
         ws = obsws("localhost", 4455, OBS_PW)
         ws.connect()
         await asyncio.sleep(1)
-        ws.call(obs_requests.PressInputPropertiesButton(
-            inputName="BGRemoved Facecam", propertyName="activate"
-        ))
+        was_active = _webcam_is_active(ws, obs_requests)
+        logger.debug(f"Webcam was {'on' if was_active else 'off'} before the restart.")
+        if was_active:
+            ws.call(press(inputName=WEBCAM_INPUT, propertyName="activate"))
+            await asyncio.sleep(1)
+        ws.call(press(inputName=WEBCAM_INPUT, propertyName="activate"))
         await asyncio.sleep(1)
-        ws.call(obs_requests.PressInputPropertiesButton(
-            inputName="BGRemoved Facecam", propertyName="activate"
-        ))
+        if not _webcam_is_active(ws, obs_requests):
+            logger.warning("The webcam is still off after the restart; pressing its button once more.")
+            ws.call(press(inputName=WEBCAM_INPUT, propertyName="activate"))
         ws.disconnect()
     except Exception as exc:
         logger.error(f"toggle_webcam_active failed: {exc!r}", exc_info=logger.isEnabledFor(logging.DEBUG))

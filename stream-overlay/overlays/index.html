@@ -2,292 +2,244 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stream Hub – darkshoxx</title>
 <link rel="stylesheet" href="/css/tokens.css">
 <style>
-  html, body {
-    width: 100vw; min-height: 100vh;
-    background: var(--void);
-    overflow: auto;
+  /* ── Shared by the three control pages (hub, queue control, bingo plugboard) ──
+     A working tool: plain ground, body font, no glow. Three button ranks:
+     main (filled accent, tallest), ordinary (grey fill), quiet (outline only). */
+  html { background:var(--void); width:100%; height:auto; overflow:auto; }
+  body {
+    background:var(--void); width:100%; height:auto; min-height:100vh; overflow:visible;
+    padding:28px 32px 56px;
+    font-family:var(--font-body); font-size:16px; line-height:1.5; color:var(--text);
+  }
+  .page { max-width:1180px; }
+  h1 { font-size:26px; font-weight:700; line-height:1.2; }
+  .lede { font-size:15px; color:var(--text-muted); margin-top:4px; }
+  h2 { font-size:18px; font-weight:600; line-height:1.3; margin-bottom:10px; }
+  button { font:inherit; color:inherit; }
+  .btn {
+    min-height:44px; padding:8px 18px;
+    background:var(--elevated); color:var(--text);
+    border:1px solid transparent; border-radius:6px;
+    font-size:16px; font-weight:500; line-height:1.3; text-align:left;
+    cursor:pointer; touch-action:manipulation;
+  }
+  .btn:active { transform:translateY(1px); }
+  .btn:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
+  .btn-quiet { background:transparent; border-color:rgba(var(--text-muted-rgb), .55); }
+  @media (hover:hover) {
+    .btn:hover { filter:brightness(1.2); }
+    .btn-quiet:hover { filter:none; background:var(--surface); border-color:var(--text-muted); }
   }
 
-  body { padding: 40px; }
-
-  /* ── Page header ── */
+  /* ── Stream hub ── */
   header {
-    margin-bottom: 40px;
-  }
-  .logo {
-    font-family: var(--font-display);
-    font-size: 28px;
-    font-weight: 900;
-    color: var(--cyan);
-    text-shadow: var(--glow-cyan);
-    letter-spacing: .12em;
-    text-transform: uppercase;
-  }
-  .logo span { color: var(--purple); text-shadow: var(--glow-purple); }
-  .subtitle {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--text-muted);
-    letter-spacing: .1em;
-    margin-top: 4px;
+    display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between;
+    gap:12px 32px; margin-bottom:32px;
   }
 
-  /* ── Grid layout ── */
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 20px;
-  }
+  /* Connection: hollow ring while not connected, filled when connected, always with words */
+  .ws-status { display:inline-flex; align-items:center; gap:8px; font-size:15px; color:var(--text); }
+  .ws-dot { width:14px; height:14px; border-radius:50%; border:2px solid var(--danger); }
+  .ws-dot.connected { background:var(--green); border-color:var(--green); }
 
-  /* ── Overlay card ── */
-  .overlay-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--r-lg);
-    padding: var(--sp-6);
-    transition: border-color .2s, transform .2s;
-  }
-  .overlay-card:hover {
-    border-color: var(--cyan);
-    transform: translateY(-2px);
-  }
-  .card-header {
-    display: flex; align-items: center; gap: 12px;
-    margin-bottom: 12px;
-  }
-  .card-icon {
-    font-size: 24px;
-    width: 44px; height: 44px;
-    background: var(--elevated);
-    border-radius: var(--r-md);
-    display: flex; align-items: center; justify-content: center;
-  }
-  .card-title {
-    font-family: var(--font-display);
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: .08em;
-    color: var(--text);
-  }
-  .card-desc {
-    font-size: 12px;
-    color: var(--text-muted);
-    line-height: 1.5;
-    margin-bottom: 16px;
-  }
+  section { margin-bottom:36px; }
+  .btn-row { display:flex; flex-wrap:wrap; gap:10px; }
+  .note { font-size:15px; color:var(--text-muted); margin:-6px 0 12px; }
 
-  /* OBS URL chip */
+  /* During a stream: the two layout switches. Outlined and "off", or filled and "on". */
+  .toggle-btn {
+    min-height:60px; min-width:230px; padding:10px 20px;
+    display:flex; align-items:center; justify-content:space-between; gap:24px;
+    background:transparent; border:2px solid rgba(var(--text-muted-rgb), .7);
+    font-size:19px; font-weight:600;
+  }
+  .toggle-btn::after { content:'off'; font-size:16px; font-weight:500; color:var(--text-muted); }
+  .toggle-btn.active { background:var(--major); border-color:var(--major); color:var(--on-major); }
+  .toggle-btn.active::after { content:'on'; font-weight:700; color:var(--on-major); }
+  @media (hover:hover) { .toggle-btn:not(.active):hover { filter:none; background:var(--surface); } }
+
+  .test-btn.refreshed { color:var(--green); border-color:var(--green); }
+  .test-btn:disabled { cursor:default; color:var(--text-muted); }
+
+  /* ── Overlay addresses: one list, rows divided by a line ── */
+  .ov, .ov-head {
+    display:grid; grid-template-columns:minmax(0, 1fr) 150px 400px;
+    column-gap:28px; align-items:center;
+  }
+  .ov-head { font-size:15px; color:var(--text-muted); padding-bottom:8px; }
+  .ov { padding:14px 0; border-top:1px solid var(--border); }
+  .ov-name { font-size:17px; font-weight:600; }
+  .ov-desc { font-size:15px; color:var(--text-muted); line-height:1.45; max-width:62ch; }
+  .ov-size { font-size:15px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .ov-size-word { display:none; color:var(--text-muted); }
   .obs-url {
-    background: var(--elevated);
-    border: 1px solid var(--border);
-    border-radius: var(--r-sm);
-    padding: 6px 10px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--cyan);
-    cursor: pointer;
-    width: 100%;
-    text-align: left;
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 8px;
-    transition: background .15s;
-    margin-bottom: 10px;
+    min-height:44px; width:100%; padding:8px 14px;
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    background:var(--elevated); border:1px solid transparent; border-radius:6px;
+    font-family:var(--font-mono); font-size:14px; color:var(--text); text-align:left;
+    cursor:pointer;
   }
-  .obs-url:hover { background: var(--border); }
-  .obs-url .copy-hint { font-size: 9px; color: var(--text-muted); flex-shrink: 0; }
-  .obs-url.copied { border-color: var(--green); color: var(--green); }
+  .obs-url > span:first-child { overflow-wrap:anywhere; }
+  .obs-url .copy-hint { flex-shrink:0; font-family:var(--font-body); font-size:14px; color:var(--text-muted); }
+  .obs-url.copied { border-color:var(--green); }
+  .obs-url.copied .copy-hint { color:var(--green); font-weight:600; }
+  .obs-url:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
+  @media (hover:hover) { .obs-url:hover { filter:brightness(1.2); } }
 
-  /* Size info */
-  .size-info {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    color: var(--text-muted);
-    letter-spacing: .08em;
-    margin-bottom: 14px;
+  @media (max-width:900px) {
+    .ov-head { display:none; }
+    .ov { grid-template-columns:1fr; row-gap:8px; }
+    .ov-size-word { display:inline; }
   }
-
-  /* ── Test event buttons ── */
-  .test-section { margin-top: 40px; }
-  .section-title {
-    font-family: var(--font-display);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: .2em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    margin-bottom: 16px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--border);
-  }
-  .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
-  .test-btn {
-    background: var(--elevated);
-    border: 1px solid var(--border);
-    border-radius: var(--r-sm);
-    color: var(--text);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    padding: 8px 16px;
-    cursor: pointer;
-    transition: all .15s;
-    display: flex; align-items: center; gap: 6px;
-  }
-  .test-btn:hover { background: var(--purple-dim); border-color: var(--purple); color: var(--purple-bright); }
-  .test-btn:active { transform: scale(.97); }
-  .test-btn.active { background: var(--purple-dim); border-color: var(--cyan); color: var(--cyan); box-shadow: var(--glow-cyan); }
-  .test-btn.refreshed { border-color: var(--green); color: var(--green); }
-
-  /* Status dot */
-  .ws-status {
-    display: inline-flex; align-items: center; gap: 6px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--text-muted);
-    margin-top: 32px;
-  }
-  .ws-dot { width:8px; height:8px; border-radius:50%; background: var(--danger); }
-  .ws-dot.connected { background: var(--green); box-shadow: var(--glow-green); }
 </style>
 </head>
 <body>
+<div class="page">
+
 <header>
-  <div class="logo">dark<span>shoxx</span> — Stream Hub</div>
-  <div class="subtitle">Local overlay server  ·  OBS Browser Sources</div>
+  <div>
+    <h1>Stream hub</h1>
+    <p class="lede">Local overlay server for darkshoxx</p>
+  </div>
+  <div class="ws-status">
+    <div class="ws-dot" id="ws-dot"></div>
+    <span id="ws-label">Connecting…</span>
+  </div>
 </header>
 
-<div class="grid">
+<!-- Layout toggles -->
+<section>
+  <h2>Layout</h2>
+  <div class="btn-row">
+    <button class="btn test-btn toggle-btn" id="btn-notescam" onclick="toggle('notescam')">Notescam</button>
+    <button class="btn test-btn toggle-btn" id="btn-livesplit" onclick="toggle('livesplit')">LiveSplit</button>
+  </div>
+</section>
+
+<!-- Test panel -->
+<section>
+  <h2>Fire a test event</h2>
+  <div class="btn-row">
+    <button class="btn test-btn" onclick="fire('follow')">Follow</button>
+    <button class="btn test-btn" onclick="fire('sub')">New sub</button>
+    <button class="btn test-btn" onclick="fire('resub')">Resub ×7</button>
+    <button class="btn test-btn" onclick="fire('raid')">Raid</button>
+    <button class="btn test-btn" onclick="fire('pokemon')">Pokémon</button>
+    <button class="btn test-btn" onclick="fire('spin')">Spin</button>
+    <button class="btn test-btn" onclick="fire('ban')">Ban</button>
+  </div>
+</section>
+
+<section>
+  <h2>Clean up</h2>
+  <div class="btn-row">
+    <button class="btn btn-quiet test-btn" id="btn-refresh" onclick="refreshVisuals(this)">Refresh all visuals</button>
+    <button class="btn btn-quiet test-btn" onclick="clearChat()">Clear chat overlay</button>
+  </div>
+</section>
+
+<section>
+  <h2>Overlay addresses for OBS</h2>
+  <p class="note">Add each one as a browser source. Click an address to copy it.</p>
+
+  <div class="ov-head"><div>Overlay</div><div style="white-space:nowrap">Recommended size</div><div>Address</div></div>
 
   <!-- Background -->
-  <div class="overlay-card">
-    <div class="card-header">
-      <div class="card-icon">🌐</div>
-      <div class="card-title">Hex Background</div>
+  <div class="ov">
+    <div>
+      <div class="ov-name">Hex background</div>
+      <div class="ov-desc">Animated tessellated hex-grid scene. Use as a full-scene background or as a panel behind game capture.</div>
     </div>
-    <div class="card-desc">Animated tessellated hex-grid scene. Use as a full-scene background or as a panel behind game capture.</div>
-    <div class="size-info">Recommended: 1920 × 1080 px</div>
-    <div class="obs-url" onclick="copyUrl(this, '/background')">
+    <div class="ov-size"><span class="ov-size-word">Recommended size: </span>1920 × 1080 px</div>
+    <button type="button" class="obs-url" onclick="copyUrl(this, '/background')">
       <span>http://localhost:3000/background</span>
       <span class="copy-hint">click to copy</span>
-    </div>
+    </button>
   </div>
 
   <!-- Webcam -->
-  <div class="overlay-card">
-    <div class="card-header">
-      <div class="card-icon">📷</div>
-      <div class="card-title">Webcam Frame</div>
+  <div class="ov">
+    <div>
+      <div class="ov-name">Webcam frame</div>
+      <div class="ov-desc">Hexagonal frame line with a dashed ring and a name plate. It flashes once on a follow, a sub or a raid. Layer above your video capture in OBS.</div>
     </div>
-    <div class="card-desc">Hexagonal frame with pulsing border, spinning rings, and username badge. Layer above your video capture in OBS.</div>
-    <div class="size-info">Recommended: 400 × 400 px</div>
-    <div class="obs-url" onclick="copyUrl(this, '/webcam')">
+    <div class="ov-size"><span class="ov-size-word">Recommended size: </span>400 × 400 px</div>
+    <button type="button" class="obs-url" onclick="copyUrl(this, '/webcam')">
       <span>http://localhost:3000/webcam</span>
       <span class="copy-hint">click to copy</span>
-    </div>
+    </button>
   </div>
 
   <!-- Alerts -->
-  <div class="overlay-card">
-    <div class="card-header">
-      <div class="card-icon">🔔</div>
-      <div class="card-title">Alerts</div>
+  <div class="ov">
+    <div>
+      <div class="ov-name">Alerts</div>
+      <div class="ov-desc">Follows, subs, raids, Pokémon events, and spin results. Full-screen transparent layer — sits on top of everything.</div>
     </div>
-    <div class="card-desc">Follows, subs, raids, Pokémon events, and spin results. Full-screen transparent layer — sits on top of everything.</div>
-    <div class="size-info">Recommended: 1920 × 1080 px</div>
-    <div class="obs-url" onclick="copyUrl(this, '/alerts')">
+    <div class="ov-size"><span class="ov-size-word">Recommended size: </span>1920 × 1080 px</div>
+    <button type="button" class="obs-url" onclick="copyUrl(this, '/alerts')">
       <span>http://localhost:3000/alerts</span>
       <span class="copy-hint">click to copy</span>
-    </div>
+    </button>
   </div>
 
   <!-- Chat -->
-  <div class="overlay-card">
-    <div class="card-header">
-      <div class="card-icon">💬</div>
-      <div class="card-title">Chat Overlay</div>
+  <div class="ov">
+    <div>
+      <div class="ov-name">Chat overlay</div>
+      <div class="ov-desc">One block per message, with the name in the user's colour; mod and vip are written as words. Push messages from the bot.</div>
     </div>
-    <div class="card-desc">Scrolling chat with per-user color, badge chips, and smooth enter/exit animations. Push messages from the bot.</div>
-    <div class="size-info">Recommended: 340 × 600 px</div>
-    <div class="obs-url" onclick="copyUrl(this, '/chat')">
+    <div class="ov-size"><span class="ov-size-word">Recommended size: </span>340 × 600 px</div>
+    <button type="button" class="obs-url" onclick="copyUrl(this, '/chat')">
       <span>http://localhost:3000/chat</span>
       <span class="copy-hint">click to copy</span>
-    </div>
+    </button>
   </div>
 
   <!-- HUD -->
-  <div class="overlay-card">
-    <div class="card-header">
-      <div class="card-icon">🖥</div>
-      <div class="card-title">HUD</div>
+  <div class="ov">
+    <div>
+      <div class="ov-name">HUD</div>
+      <div class="ov-desc">Stream time, spin cooldown bar and the current song as plain text. Anchored top-right, transparent background.</div>
     </div>
-    <div class="card-desc">Stream timer, spin cooldown bar, and now-playing widget. Anchored top-right, transparent background.</div>
-    <div class="size-info">Recommended: 1920 × 1080 px</div>
-    <div class="obs-url" onclick="copyUrl(this, '/hud')">
+    <div class="ov-size"><span class="ov-size-word">Recommended size: </span>1920 × 1080 px</div>
+    <button type="button" class="obs-url" onclick="copyUrl(this, '/hud')">
       <span>http://localhost:3000/hud</span>
       <span class="copy-hint">click to copy</span>
-    </div>
+    </button>
   </div>
 
   <!-- Notescam -->
-  <div class="overlay-card">
-    <div class="card-header">
-      <div class="card-icon">🐱</div>
-      <div class="card-title">Notescam Frame</div>
+  <div class="ov">
+    <div>
+      <div class="ov-name">Notescam frame</div>
+      <div class="ov-desc">Border frame for the notescam camera. Position is driven by layout state — toggled via Stream Deck or the Layout buttons above.</div>
     </div>
-    <div class="card-desc">Border frame for the notescam camera. Position is driven by layout state — toggled via Stream Deck or the buttons below.</div>
-    <div class="size-info">Recommended: 1920 × 1080 px</div>
-    <div class="obs-url" onclick="copyUrl(this, '/notescam')">
+    <div class="ov-size"><span class="ov-size-word">Recommended size: </span>1920 × 1080 px</div>
+    <button type="button" class="obs-url" onclick="copyUrl(this, '/notescam')">
       <span>http://localhost:3000/notescam</span>
       <span class="copy-hint">click to copy</span>
-    </div>
+    </button>
   </div>
 
   <!-- Livesplit -->
-  <div class="overlay-card">
-    <div class="card-header">
-      <div class="card-icon">⏱</div>
-      <div class="card-title">LiveSplit Frame</div>
+  <div class="ov">
+    <div>
+      <div class="ov-name">LiveSplit frame</div>
+      <div class="ov-desc">Border frame for LiveSplit. Height auto-adjusts via the LiveSplit Server component (port 16834). Position driven by layout state.</div>
     </div>
-    <div class="card-desc">Border frame for LiveSplit. Height auto-adjusts via the LiveSplit Server component (port 16834). Position driven by layout state.</div>
-    <div class="size-info">Recommended: 1920 × 1080 px</div>
-    <div class="obs-url" onclick="copyUrl(this, '/livesplit')">
+    <div class="ov-size"><span class="ov-size-word">Recommended size: </span>1920 × 1080 px</div>
+    <button type="button" class="obs-url" onclick="copyUrl(this, '/livesplit')">
       <span>http://localhost:3000/livesplit</span>
       <span class="copy-hint">click to copy</span>
-    </div>
+    </button>
   </div>
+</section>
 
-</div>
-
-<!-- Layout toggles -->
-<div class="test-section">
-  <div class="section-title">Layout toggles</div>
-  <div class="btn-row">
-    <button class="test-btn toggle-btn" id="btn-notescam" onclick="toggle('notescam')">🐱 Notescam</button>
-    <button class="test-btn toggle-btn" id="btn-livesplit" onclick="toggle('livesplit')">⏱ LiveSplit</button>
-    <button class="test-btn" id="btn-refresh" onclick="refreshVisuals(this)">🔄 Refresh all visuals</button>
-    <button class="test-btn" onclick="fire('ban')">🔨 Ban test</button>
-    <button class="test-btn" onclick="clearChat()">🗑 Clear chat</button>
-  </div>
-</div>
-
-<!-- Test panel -->
-<div class="test-section">
-  <div class="section-title">Fire test events</div>
-  <div class="btn-row">
-    <button class="test-btn" onclick="fire('follow')">♡ Follow</button>
-    <button class="test-btn" onclick="fire('sub')">★ New Sub</button>
-    <button class="test-btn" onclick="fire('resub')">★ Resub ×7</button>
-    <button class="test-btn" onclick="fire('pokemon')">⚡ Pokémon</button>
-    <button class="test-btn" onclick="fire('spin')">🎡 Spin</button>
-    <button class="test-btn" onclick="fire('raid')">⚔ Raid</button>
-  </div>
-</div>
-
-<div class="ws-status">
-  <div class="ws-dot" id="ws-dot"></div>
-  <span id="ws-label">Connecting…</span>
 </div>
 
 <script src="/js/ws-client.js"></script>
@@ -295,7 +247,7 @@
 async function refreshVisuals(btn) {
   const originalText = btn.textContent;
   btn.disabled = true;
-  btn.textContent = '🔄 Refreshing…';
+  btn.textContent = 'Refreshing…';
   try {
     const res = await fetch('/refresh', { method: 'POST' });
     const data = await res.json();

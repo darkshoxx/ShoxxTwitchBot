@@ -6,151 +6,125 @@
 <link rel="stylesheet" href="/css/tokens.css">
 <style>
   /*
-    OBS: Add as Browser Source, ~280 × 400 px, transparent background.
-    Place in the bingo scene at bottom-centre-right.
+    OBS: Add as Browser Source, 560 × 400 px, transparent background.
+    Two columns of 268 px, newest square first.
+    The size follows the number of called squares: a few are set large, and the rows
+    shrink as the list grows, so that everything called fits into the 400 px
+    (see fit() below). A label that would be cut makes the text of the whole list smaller,
+    down to 13 px. Below the smallest row size the oldest squares are left out.
   */
   html, body {
-    width: 280px; min-height: 400px;
+    width: 560px; min-height: 400px;
     background: transparent; overflow: hidden;
   }
 
-#called-root {
-  padding: 8px 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 4px;
-  row-gap: 0;
-}
+  /* One backing for header and list */
+  #called-root {
+    padding: 8px 10px 10px;
+    /* a list panel: the 3 px signature edge along the top, as on the queue */
+    background: var(--grad-signature) top left / 100% 3px no-repeat, var(--grad-backing);
+    font-family: var(--font-body);
+    --row: 24px;                 /* set by fit() */
+    --size: 14px;
+  }
 
-.called-header {
-  grid-column: 1 / -1;  /* span both columns */
-  font-family: var(--font-display);
-  font-size: 9px; font-weight: 700;
-  letter-spacing: .2em; text-transform: uppercase;
-  color: var(--text-muted);
-  padding: 0 10px 6px;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 4px;
-}
+  .called-header {
+    font-size: 14px; font-weight: 700;
+    line-height: 24px;
+    color: #c3ccdb;
+  }
 
-.empty-state {
-  grid-column: 1 / -1;
-}
+  #called-list {
+    display: grid;
+    grid-template-columns: 268px 268px;
+    column-gap: 4px;
+    row-gap: 0;
+  }
 
   .called-item {
     display: flex; align-items: center; gap: 8px;
-    padding: 5px 10px;
-    animation: itemIn 0.3s var(--ease-out-expo) both;
+    height: var(--row);
+    min-width: 0;
   }
+  /* Only a square that was just called moves */
+  .called-item.new { animation: itemIn 0.3s var(--ease-out-expo) both; }
   @keyframes itemIn {
     from { opacity: 0; transform: translateX(-10px); }
     to   { opacity: 1; transform: translateX(0); }
   }
-  .called-item.removing {
-    animation: itemOut 0.25s ease-in both;
-  }
-  @keyframes itemOut {
-    to { opacity: 0; transform: translateX(-8px); height: 0; padding: 0; margin: 0; }
-  }
 
+  /* A small copy of the board's stamp (same fill, same rim), static */
   .called-bullet {
-    width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
-    background: var(--cyan);
-    box-shadow: var(--glow-cyan);
-    animation: bulletPulse 2s ease-in-out infinite alternate;
-  }
-  /* Stagger pulse so they don't all blink together */
-  .called-item:nth-child(2n)   .called-bullet { animation-delay: .3s; }
-  .called-item:nth-child(3n)   .called-bullet { animation-delay: .6s; }
-  .called-item:nth-child(4n)   .called-bullet { animation-delay: .9s; }
-  @keyframes bulletPulse {
-    from { opacity: 1; }
-    to   { opacity: .3; }
+    width: calc(var(--size) * .8); height: calc(var(--size) * .8); flex-shrink: 0;
+    background: var(--grad-stamp), rgba(var(--major-rgb), .6);
+    border-radius: var(--stamp-radius);
+    transform: rotate(calc(var(--i, 0) * 37deg));
   }
 
   .called-text {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--text);
-    line-height: 1.3;
+    min-width: 0;
+    font-size: var(--size); font-weight: 600;
+    line-height: var(--row);
+    color: #e2e8f0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 
   .empty-state {
-    font-family: var(--font-mono);
-    font-size: 11px; color: var(--text-muted);
-    text-align: center; padding: 20px 10px;
-    letter-spacing: .05em;
+    font-size: 15px; line-height: 24px;
+    color: #8892aa;
   }
 </style>
 </head>
 <body>
 <div id="called-root">
-  <div class="called-header">Called Squares</div>
-  <div class="empty-state" id="empty">No squares called yet</div>
+  <div class="called-header" id="called-header">Called 0</div>
+  <div class="empty-state" id="empty">Nothing called yet</div>
+  <div id="called-list"></div>
 </div>
 
 <script src="/js/ws-client.js"></script>
 <script>
-const root  = document.getElementById('called-root');
-const empty = document.getElementById('empty');
-let currentCalled = [];
+const root   = document.getElementById('called-root');
+const list   = document.getElementById('called-list');
+const header = document.getElementById('called-header');
+const empty  = document.getElementById('empty');
+const LIST_HEIGHT = 358;   // 400 px minus the padding and the header line
+const ROW_MAX = 36;        // few squares: large
+const ROW_MIN = 19;        // many squares: still readable (text 13 px)
+const MAX_SHOW = 2 * Math.floor(LIST_HEIGHT / ROW_MIN);   // 36 squares at the smallest size
+let currentCalled = null;  // null until the first state has arrived
 
-const MAX_HEIGHT = 400; // match your OBS browser source height in px
-function applyDensity() {
-  const items = [...root.querySelectorAll('.called-item')];
-  if (!items.length) return;
-
-  const levels = [
-    { padding: '5px 10px', fontSize: '12px', bulletSize: '6px' },
-    { padding: '4px 10px', fontSize: '11px', bulletSize: '5px' },
-    { padding: '3px 8px',  fontSize: '10px', bulletSize: '4px' },
-    { padding: '2px 8px',  fontSize: '9px',  bulletSize: '4px' },
-    { padding: '1px 6px',  fontSize: '8px',  bulletSize: '3px' },
-    { padding: '0px 6px',  fontSize: '7px',  bulletSize: '3px' },
-  ];
-
-  for (const level of levels) {
-    // Apply this level
-    items.forEach(el => {
-      el.style.padding = level.padding;
-      el.querySelector('.called-text').style.fontSize = level.fontSize;
-    });
-    root.querySelectorAll('.called-bullet').forEach(el => {
-      el.style.width = level.bulletSize;
-      el.style.height = level.bulletSize;
-    });
-
-    // Measure after applying — use rAF to ensure layout is recalculated
-    // We do this synchronously since we're iterating levels anyway;
-    // a forced reflow via scrollHeight is accurate enough here
-    const currentHeight = root.scrollHeight;
-    if (currentHeight <= MAX_HEIGHT) return; // fits, done
-  }
-  // If we exhausted all levels and still overflow, the last level stays
+// Row height and text size for this many squares
+function fit(count) {
+  const rows = Math.max(1, Math.ceil(Math.min(count, MAX_SHOW) / 2));
+  const row = Math.max(ROW_MIN, Math.min(ROW_MAX, Math.floor(LIST_HEIGHT / rows)));
+  root.style.setProperty('--row', `${row}px`);
+  root.style.setProperty('--size', `${Math.max(13, Math.min(20, Math.round(row * 0.62)))}px`);
 }
 
+// newCalled is in the order the squares were called; the list shows the newest first
 function sync(newCalled) {
-  const added   = newCalled.filter(l => !currentCalled.includes(l));
-  const removed = currentCalled.filter(l => !newCalled.includes(l));
-
-  removed.forEach(label => {
-    const el = root.querySelector(`[data-label="${CSS.escape(label)}"]`);
-    if (!el) return;
-    el.classList.add('removing');
-    el.addEventListener('animationend', () => { el.remove(); applyDensity(); }, { once: true });
-  });
-
-  added.forEach(label => {
-    const el = document.createElement('div');
-    el.className = 'called-item';
-    el.dataset.label = label;
-    el.innerHTML = `<div class="called-bullet"></div><div class="called-text">${escHtml(label)}</div>`;
-    root.appendChild(el);
-  });
-
+  const known = new Set(currentCalled ?? newCalled);   // nothing moves on the first paint
   currentCalled = [...newCalled];
+
+  const hidden = Math.max(0, currentCalled.length - MAX_SHOW);
+  header.textContent = `Called ${currentCalled.length}${hidden ? ` (the ${hidden} oldest not shown)` : ''}`;
   empty.style.display = currentCalled.length ? 'none' : 'block';
-  applyDensity();
+  fit(currentCalled.length);
+
+  list.innerHTML = '';
+  [...currentCalled].reverse().slice(0, MAX_SHOW).forEach((label, index) => {
+    const el = document.createElement('div');
+    el.className = `called-item${known.has(label) ? '' : ' new'}`;
+    el.dataset.label = label;
+    el.innerHTML = `<div class="called-bullet" style="--i:${index}"></div><div class="called-text">${escHtml(label)}</div>`;
+    list.appendChild(el);
+  });
+
+  // No label is cut while a smaller text would show it whole (the rows keep their height)
+  let size = parseInt(root.style.getPropertyValue('--size'), 10);
+  const cut = () => [...list.querySelectorAll('.called-text')].some(el => el.scrollWidth > el.clientWidth);
+  while (size > 13 && cut()) root.style.setProperty('--size', `${--size}px`);
 }
 
 function escHtml(s) {
@@ -160,6 +134,8 @@ function escHtml(s) {
 window.addEventListener('overlay:bingo', e => sync(e.detail.called));
 
 fetch('/bingo/state').then(r => r.json()).then(d => sync(d.called));
+// Widths measured before the font had loaded are those of a stand-in font: measure again
+document.fonts.load('600 20px Inter').then(() => { if (currentCalled) sync(currentCalled); }, () => {});
 </script>
 </body>
 </html>

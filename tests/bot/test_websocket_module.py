@@ -155,10 +155,46 @@ def test_play_me_with_an_empty_clip_folder_plays_nothing(queued):
 
 
 # ── OBS ───────────────────────────────────────────────────────────────────────
-def test_webcam_button_is_pressed_twice(isolated, no_sleep):
+BUTTON = ("PressInputPropertiesButton", {"inputName": "BGRemoved Facecam", "propertyName": "activate"})
+
+
+def presses(isolated):
+    return [request for request in isolated.obs.requests if request == BUTTON]
+
+
+@pytest.mark.critical
+def test_a_webcam_that_is_on_is_switched_off_and_on_again(isolated, no_sleep):
     run(wm.toggle_webcam_active())
-    button = ("PressInputPropertiesButton", {"inputName": "BGRemoved Facecam", "propertyName": "activate"})
-    assert isolated.obs.requests == [button, button]
+    assert len(presses(isolated)) == 2
+    assert isolated.obs.webcam_active is True
+    assert isolated.obs.disconnected == 1
+
+
+@pytest.mark.critical
+def test_a_webcam_that_is_off_is_switched_on_with_one_press(isolated, no_sleep):
+    isolated.obs.webcam_active = False
+    run(wm.toggle_webcam_active())
+    assert len(presses(isolated)) == 1
+    assert isolated.obs.webcam_active is True
+
+
+def test_webcam_state_is_asked_for_by_name(isolated, no_sleep):
+    run(wm.toggle_webcam_active())
+    assert isolated.obs.requests[0] == ("GetInputSettings", {"inputName": "BGRemoved Facecam"})
+
+
+def test_webcam_without_a_stored_state_counts_as_on(isolated, no_sleep):
+    isolated.obs.webcam_active = None
+    run(wm.toggle_webcam_active())
+    assert len(presses(isolated)) == 2
+
+
+def test_webcam_still_off_after_the_restart_gets_one_more_press(isolated, no_sleep, caplog):
+    isolated.obs.webcam_active = False
+    isolated.obs.button_works = False
+    run(wm.toggle_webcam_active())
+    assert len(presses(isolated)) == 2
+    assert [record.levelname for record in caplog.records if "still off" in record.getMessage()] == ["WARNING"]
     assert isolated.obs.disconnected == 1
 
 

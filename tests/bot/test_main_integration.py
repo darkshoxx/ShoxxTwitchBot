@@ -102,7 +102,7 @@ def test_viewers_may_ask_for_current_and_peek(isolated):
 
 
 @pytest.mark.critical
-@pytest.mark.parametrize("command", ["!next", "!open", "!close", "!reload", "!set Some Game"])
+@pytest.mark.parametrize("command", ["!next", "!start", "!open", "!close", "!reload", "!set Some Game"])
 def test_owner_commands_are_ignored_for_viewers(isolated, command):
     dq._queue[:] = [usual("One"), usual("Two")]
     main._twitch = FakeTwitch()
@@ -122,6 +122,25 @@ def test_owner_moves_the_queue_on_with_next(isolated):
     assert main._twitch.category_changes == [("broadcaster-1", "2")]
     assert log_messages(isolated)[0].startswith("Done: [Usual] One. Category set to 'Two'.")
     assert (isolated.tmp / "files.txt").read_text(encoding="utf-8") == "Two\n"
+
+
+@pytest.mark.critical
+def test_owner_starts_the_current_entry_without_moving_the_queue(isolated):
+    (isolated.tmp / "files.txt").write_text("One\nTwo\n", encoding="utf-8")
+    dq._queue[:] = [usual("One"), usual("Two")]
+    main._twitch = FakeTwitch({"one": [FakeCategory("1", "One")]})
+    run(main.check_message_for_queue(FakeMessage("!start", user="DarkShoxx"), main._twitch))
+    assert dq._queue == [usual("One"), usual("Two")]
+    assert main._twitch.category_changes == [("broadcaster-1", "1")]
+    assert log_messages(isolated)[0].startswith("Starting: [Usual] One. Category set to 'One'.")
+    assert (isolated.tmp / "files.txt").read_text(encoding="utf-8") == "One\nTwo\n"
+
+
+def test_queue_action_start_is_not_posted_to_chat(isolated):
+    dq._queue[:] = [sub("alice", "A1")]
+    main._twitch = FakeTwitch({"a1": [FakeCategory("3", "A1")]})
+    assert run(main.execute_queue_action("start")).startswith("Starting: [Submission] alice - A1.")
+    assert "start" not in main.CHAT_ANNOUNCE_COMMANDS
 
 
 def test_owner_sets_a_category_by_name_and_then_picks_a_candidate(isolated):
@@ -515,7 +534,8 @@ def test_run_starts_everything_and_cleans_up_when_stopped(isolated, no_sleep, mo
     assert main.ChatEvent.READY in chat.events and main.ChatEvent.MESSAGE in chat.events
     assert chat.commands == {"reply": main.reply_command}
     assert isolated.opened_urls == [main.SE_ACTIVITY_FEED_URL, main.BACKUP_PLAYLIST]
-    assert len(isolated.obs.requests) == 2                        # the webcam button, pressed twice
+    pressed = [name for name, _ in isolated.obs.requests if name == "PressInputPropertiesButton"]
+    assert len(pressed) == 2 and isolated.obs.webcam_active       # the webcam: off and on again
     assert isolated.http.ws_connects >= 1
 
 

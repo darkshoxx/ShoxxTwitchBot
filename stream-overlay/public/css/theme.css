@@ -1,7 +1,7 @@
 :root {
   /* Active theme mode: regular | christmas */
-  --theme: "christmas";
+  --theme: "regular";
 
   /* Background canvas glyph: hex | tree | triangle */
-  --bg-shape: "tree3";
+  --bg-shape: "hex";
 }

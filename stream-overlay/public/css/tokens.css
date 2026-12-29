@@ -3,7 +3,7 @@
    ═══════════════════════════════════════════════════════════ */
 
 @import url('./theme.css');
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap');
 
 :root {
   /* ── Palette templates (single source of truth for swappable hues) ──
@@ -21,6 +21,25 @@
   --minor-rgb: var(--purple-template);
   --major:     rgb(var(--major-rgb));
   --minor:     rgb(var(--minor-rgb));
+
+  /* ── Ink and on-fill colours ──
+     --major / --minor are for fills, bands and frames only, never for text.
+     Text on a dark ground uses the light *-ink tints.
+     Text on a solid --major / --minor fill uses --on-major / --on-minor.
+     A theme sets: two hues, the blend colour between them (--blend-rgb, see Gradients),
+     two ink tints, two on-fill colours, the stamp shape
+     (--stamp-radius, plus the bauble loop the bingo pages draw at Christmas)
+     and the background glyph (--bg-shape in theme.css). */
+  --major-ink: #8ff8ff;
+  --minor-ink: #c9b3ff;
+  --on-major:  #0d0f14;
+  --on-minor:  #ffffff;
+
+  /* Shape of the stamp that marks a called bingo square (an uneven blot). */
+  --stamp-radius: 48% 52% 50% 50% / 52% 47% 53% 48%;
+
+  /* One translucent backing behind a block of text (chat, queue, HUD, called list). */
+  --backing: rgba(13, 15, 20, .78);
 
   /* ── Math scale knobs for derived shades ──
      --dim-scale multiplies RGB channels (< 1 darkens).
@@ -121,40 +140,51 @@
   --white-a06: rgba(var(--white-rgb), .06);
   --black-a12: rgba(var(--black-rgb), .12);
 
-  /* ── Glow shadows ── */
+  /* ── Glow shadows ──
+     Kept only because the three control pages (index, queue-control, bingo-plugboard)
+     still use them. No stream overlay uses a glow. */
   --glow-cyan:       0 0 8px rgba(var(--major-rgb), .6), 0 0 24px rgba(var(--major-rgb), .25);
   --glow-purple:     0 0 8px rgba(var(--minor-rgb), .7), 0 0 24px rgba(var(--minor-rgb), .3);
   --glow-amber:      0 0 8px rgba(var(--amber-rgb), .7), 0 0 24px rgba(var(--amber-rgb), .3);
-  --glow-green:      0 0 6px rgb(var(--green-rgb));
-  --glow-dot-cyan:   0 0 4px var(--major);
-  --glow-dot-purple: 0 0 4px var(--purple-bright);
-  --glow-dot-amber:  0 0 4px rgb(var(--amber-rgb));
-  --glow-danger:     0 0 6px rgb(var(--danger-rgb));
-  --text-glow-cyan:  0 0 6px var(--major);
 
-  --shadow-cell-called: inset 0 0 8px var(--cyan-a15), var(--glow-cyan);
-  --shadow-cell-bingo:  inset 0 0 10px var(--amber-a20), var(--glow-amber);
+  /* ── Gradients (review round 3) ──
+     Three kinds, and a page uses at most two of them. Text is never a gradient.
+     Written with plain rgba() and linear/radial gradients only, so that an older
+     browser inside OBS draws them too.
 
-  /* Shared major/minor frame treatment */
-  --shadow-frame:       6px 6px 15px var(--purple-a20), -6px 6px 15px var(--purple-a20), inset 0 -2px 10px var(--cyan-a10);
-  --shadow-frame-edge:  6px 6px 15px var(--purple-a20), inset -2px -2px 10px var(--cyan-a10);
-  --shadow-frame-alert: 6px 6px 15px var(--purple-a25), -6px 6px 15px var(--purple-a25), inset 0 -2px 10px var(--cyan-a15);
+     --grad-shade      Layer it OVER a solid fill:  background: var(--grad-shade), var(--major);
+                       The fill keeps its hue, gets a little light at the upper left and
+                       deepens towards the lower right. Works on any fill colour.
+     --grad-stamp      The same idea for the round bingo stamp: deeper towards the rim.
+                       Centred, because the stamps are rotated.
+     --grad-backing    Replaces --backing behind a block of text: slightly lifted and tinted
+                       with the major hue at the top, the plain dark backing at the bottom.
+                       A list panel (queue, called squares) also has the 3 px signature edge along
+                       its top; a panel with its own signature element (the HUD's bar) has none;
+                       the bingo card is not a panel.
+     --grad-signature  The one two-colour gradient: major → blend → minor. For ONE element
+                       per page (a frame line, a top edge, a progress bar), never a text ground.
+                       --grad-signature-diag is the same from the upper left to the lower right.
 
-  /* ── Gradients ── */
-  --grad-alert-card: linear-gradient(135deg, var(--surface-a97) 0%, var(--elevated-a97) 100%);
-  --grad-shine:      linear-gradient(90deg, transparent, var(--white-a06), transparent);
-  --grad-shine-soft: linear-gradient(90deg, transparent, var(--white-a04), transparent);
-  --grad-chat-fade:  linear-gradient(to bottom, transparent 0%, var(--void-a00) 100%);
-  --grad-vignette:   radial-gradient(ellipse 90% 80% at 50% 50%, transparent 40%, var(--void-a85) 100%);
-  --grad-aurora:
-      radial-gradient(ellipse 60% 40% at 30% 60%, var(--purple-a18) 0%, transparent 70%),
-      radial-gradient(ellipse 50% 35% at 70% 35%, var(--cyan-a12) 0%, transparent 70%);
-  --grad-called-sheen: linear-gradient(135deg, var(--cyan-a07) 0%, transparent 60%);
-  --grad-name-badge:   linear-gradient(90deg, var(--purple-dim), var(--surface));
-  --grad-hud-edge:     linear-gradient(90deg, transparent, var(--cyan), transparent);
+     --blend is the colour halfway between the two theme hues. A theme sets it, because the
+     plain mix is not always a colour (red and green mix to brown).
 
-  --filter-hex-glow-from: drop-shadow(0 0 4px var(--minor)) drop-shadow(0 0 12px var(--purple-a53));
-  --filter-hex-glow-to:   drop-shadow(0 0 8px var(--major)) drop-shadow(0 0 20px var(--cyan-a53));
+     Not for webcam.html: --grad-shade, --grad-stamp and --grad-backing contain dark or
+     transparent stops and would fall into the colour key there. */
+  --blend-rgb: 62, 152, 246;        /* blue, between cyan and purple */
+  --blend:     rgb(var(--blend-rgb));
+  --grad-shade:   linear-gradient(165deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,0) 35%, rgba(0,0,0,0) 50%, rgba(0,0,0,.28) 100%);
+  --stamp-rim:    .18;   /* how dark the stamp's rim gets; a theme may set it (the bauble is rounder) */
+  --grad-stamp:   radial-gradient(closest-side, rgba(0,0,0,0) 45%, rgba(0,0,0,var(--stamp-rim)) 100%);
+  --grad-backing:
+      linear-gradient(180deg, rgba(var(--major-rgb), .18) 0%, rgba(var(--major-rgb), 0) 75%),
+      linear-gradient(180deg, rgba(var(--elevated-rgb), .84) 0%, rgba(var(--void-rgb), .80) 100%);
+  /* the two hues keep the outer fifths to themselves, so each end reads as its own colour */
+  --signature-stops: var(--major) 0%, var(--major) 20%, var(--blend) 50%, var(--minor) 80%, var(--minor) 100%;
+  --grad-signature:      linear-gradient(90deg,  var(--signature-stops));
+  --grad-signature-diag: linear-gradient(135deg, var(--signature-stops));
+
+  --grad-vignette:  radial-gradient(ellipse 90% 80% at 50% 50%, transparent 40%, var(--void-a85) 100%);
 
   /* Fallback chat-name hue window (blue → purple → cyan). Shift for a seasonal palette. */
   --user-hue-start: 180;
@@ -163,7 +193,6 @@
   --user-lit: 65%;
 
   /* ── Typography ── */
-  --font-display: 'Orbitron', sans-serif;
   --font-mono:    'JetBrains Mono', monospace;
   --font-body:    'Inter', sans-serif;
 
@@ -189,6 +218,13 @@
 :root[data-theme="christmas"] {
   --major-rgb: var(--red-template);
   --minor-rgb: var(--green-template);
+  --major-ink: #ff9aa8;
+  --minor-ink: #8fdc97;
+  --on-major:  #ffffff;
+  --on-minor:  #ffffff;
+  --blend-rgb: 232, 190, 92;      /* pale gold, the third Christmas colour */
+  --stamp-radius: 50%;  /* a bauble: a round stamp; the bingo pages add its loop */
+  --stamp-rim: .32;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -203,27 +239,13 @@ html, body {
   width: 100%; height: 100%;
 }
 
-/* ── Utility: glowing border ── */
-.border-glow-cyan   { border: 1px solid var(--cyan);   box-shadow: var(--glow-cyan); }
-.border-glow-purple { border: 1px solid var(--purple); box-shadow: var(--glow-purple); }
-.border-glow-amber  { border: 1px solid var(--amber);  box-shadow: var(--glow-amber); }
-
-/* ── Scanline texture overlay (apply to any full-screen bg) ── */
-.scanlines::after {
-  content: '';
-  position: fixed; inset: 0;
-  background: repeating-linear-gradient(
-    to bottom,
-    transparent 0px,
-    transparent 3px,
-    var(--black-a12) 3px,
-    var(--black-a12) 4px
-  );
-  pointer-events: none;
-  z-index: 999;
-}
-
 /* ── Reduced motion ── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* ── Kept for pages not reworked yet ──
+   chat, webcam, background, notescam, livesplit and the control pages still use these.
+   Delete an entry when the last page that uses it has been reworked. */
+:root {
 }

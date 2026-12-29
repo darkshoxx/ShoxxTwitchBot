@@ -28,7 +28,7 @@ from shoxx_twitch_bot.bot.ascii_filter import check_message_for_filter
 from shoxx_twitch_bot.bot.cancer_filter import cancer_ratio, is_cancer_message
 from shoxx_twitch_bot.bot.demo_queue import (
     cmd_reload_labels,
-    cmd_enter, cmd_leave, cmd_current, cmd_peek, cmd_next,
+    cmd_enter, cmd_leave, cmd_current, cmd_peek, cmd_next, cmd_start,
     cmd_open, cmd_close, cmd_bingo,
     handle_fuzzy_reply, resolve_fuzzy_answer,
     queue_is_open, OWNER, cmd_set, get_top_game_name
@@ -203,7 +203,7 @@ async def begin_ban_countdown(message: ChatMessage):
 
 
 # Dashboard / HTTP commands whose result is ALSO posted to Twitch chat. Everything else
-# (next, reload, set, fuzzy) only logs to the Node console and the dashboard status box.
+# (next, start, reload, set, fuzzy) only logs to the Node console and the dashboard status box.
 CHAT_ANNOUNCE_COMMANDS = {"open", "close", "current", "peek"}
 
 
@@ -214,6 +214,8 @@ async def execute_queue_action(command_name: str, chat_bot=None, custom_arg: str
 
     if command_name == "next":
         result = await cmd_next(_twitch, BROADCASTER_ID)
+    elif command_name == "start":
+        result = await cmd_start(_twitch, BROADCASTER_ID)
     elif command_name == "open":
         result = await cmd_open()
     elif command_name == "close":
@@ -287,8 +289,8 @@ async def check_message_for_queue(msg: ChatMessage, twitch):
     elif lower == "!bingo":
         await msg.reply(cmd_bingo())
 
-    elif lower in ("!next", "!open", "!close", "!current", "!peek", "!reload", "!set"):
-        if lower in ("!next", "!open", "!close", "!reload", "!set") and not is_owner:
+    elif lower in ("!next", "!start", "!open", "!close", "!current", "!peek", "!reload", "!set"):
+        if lower in ("!next", "!start", "!open", "!close", "!reload", "!set") and not is_owner:
             return
 
         action_name = lower.replace("!", "")

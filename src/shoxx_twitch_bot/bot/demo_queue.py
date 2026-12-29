@@ -464,6 +464,19 @@ async def cmd_next(twitch, broadcaster_id: str) -> str:
     return " ".join(p for p in [f"Done: {done_label}.", cat_result, *notes] if p)
 
 
+async def cmd_start(twitch, broadcaster_id: str) -> str:
+    """Start the entry at the top of the queue: what !next does for the entry it moves to,
+    without finishing anything. The queue and the shortcuts stay as they are."""
+    top = top_entry()
+    if top is None:
+        return "The queue is empty."
+    logger.info(f"Queue: starting {_format_entry(top)}.")
+    cat_result = await cmd_set(twitch, broadcaster_id)
+    # Launch last, as in cmd_next, so the game window ends up in front of the browser tab
+    launch_note = await _launch_shortcut(top)
+    return " ".join(p for p in [f"Starting: {_format_entry(top)}.", cat_result, launch_note] if p)
+
+
 async def _post_to_server(path: str):
     """POST to the overlay server. A server that is down or slow is not an error for the caller."""
     try:

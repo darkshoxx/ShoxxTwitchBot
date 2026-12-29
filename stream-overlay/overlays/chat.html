@@ -7,52 +7,34 @@
 <style>
   html, body { width:340px; height:600px; background:transparent; overflow:hidden; }
 
-  /* ── Chat panel ── */
+  /* The whole page fades out over its top 70 px, so old messages leave softly.
+     The fade is on the page, not on the panel: a short chat is not faded. */
+  #chat-clip {
+    position: fixed; inset: 0;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 70px);
+            mask-image: linear-gradient(to bottom, transparent 0, #000 70px);
+  }
+
+  /* ── Chat panel: one block per message, growing from the bottom ── */
   #chat-wrap {
-    position: fixed;
+    position: absolute;
     bottom: 0; left: 0; right: 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 8px 10px;
-    /* messages appear from bottom */
+    gap: 5px;
+    padding: 8px;
   }
 
-  /* Fade-to-transparent top mask */
-  #chat-wrap::before {
-    content: '';
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    height: 120px;
-    background: var(--grad-chat-fade);
-    pointer-events: none;
-    z-index: 1;
-  }
-
-  /* ── Individual message ── */
+  /* ── One message: a disc with the initials, the name above the text ── */
   .msg {
     display: flex;
     align-items: flex-start;
-    gap: 8px;
-    background: var(--surface-a82);
-    border-left: 3px solid var(--user-color, var(--cyan));
-    border-radius: 0 var(--r-sm) var(--r-sm) 0;
-    padding: 6px 10px 6px 8px;
-    backdrop-filter: blur(6px);
+    gap: 9px;
+    padding: 7px 11px 8px 8px;
+    background: var(--backing);
+    border-radius: 19px 6px 6px 19px;       /* round where the disc sits, square where the text ends */
+    font-family: var(--font-body);
     animation: msgIn 0.3s var(--ease-out-expo) both;
-    position: relative;
-    overflow: hidden;
-  }
-  .msg::after {
-    content: '';
-    position: absolute; top:0; left:-80%;
-    width: 60%; height: 100%;
-    background: var(--grad-shine-soft);
-    animation: msgShine 0.5s 0.1s ease-out both;
-  }
-  @keyframes msgShine {
-    0%   { left: -80%; }
-    100% { left: 160%; }
   }
   @keyframes msgIn {
     0%   { opacity:0; transform: translateX(-12px); }
@@ -62,52 +44,44 @@
     animation: msgOut 0.25s ease-in both;
   }
   @keyframes msgOut {
-    to { opacity:0; transform: translateX(-8px); height:0; margin:0; padding:0; }
+    to { opacity:0; transform: translateX(-8px); }
   }
 
-  /* Avatar circle (initials) */
+  /* The viewer's colour lives in the disc; it is the only coloured area of a message */
   .msg-avatar {
     flex-shrink: 0;
-    width: 26px; height: 26px;
+    width: 30px; height: 30px;
     border-radius: 50%;
-    background: var(--user-color, var(--purple));
+    background: var(--user-color, #f1f5f9);
     display: flex; align-items: center; justify-content: center;
-    font-family: var(--font-display);
-    font-size: 10px;
-    font-weight: 900;
-    color: var(--void);
-    opacity: 0.9;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0d0f14;
   }
 
   .msg-body { flex: 1; min-width: 0; }
 
+  .msg-head { line-height: 1.25; }
   .msg-name {
-    font-family: var(--font-display);
-    font-size: 11px;
+    font-size: 14px;
     font-weight: 700;
-    letter-spacing: .06em;
-    color: var(--user-color, var(--cyan));
-    margin-bottom: 2px;
+    color: var(--user-color, #f1f5f9);
+    margin-right: 6px;
   }
-  .msg-name .badge {
-    display: inline-block;
-    background: var(--user-color, var(--cyan));
-    color: var(--void);
-    font-size: 8px;
-    letter-spacing: .1em;
-    padding: 1px 4px;
-    border-radius: 2px;
-    margin-left: 5px;
-    vertical-align: middle;
-    font-weight: 900;
+  /* mod / vip: a plain word after the name */
+  .msg-role {
+    font-size: 13px;
+    font-weight: 500;
+    color: #8892aa;
+    margin-right: 6px;
   }
 
   .msg-text {
-    font-family: var(--font-body);
-    font-size: 13px;
-    color: var(--text);
-    word-break: break-word;
-    line-height: 1.4;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.35;
+    color: #f1f5f9;
+    overflow-wrap: anywhere;
   }
   .msg-text .emote {
     height: 1.4em;
@@ -116,15 +90,20 @@
     display: inline-block;
   }
 
-  /* Broadcaster highlight */
-  .msg.broadcaster {
-    background: var(--purple-a18);
-    border-left-color: var(--purple);
+  /* The broadcaster: the disc becomes the channel's hexagon in the major hue, the name is white */
+  .msg.broadcaster .msg-avatar {
+    border-radius: 0;
+    background: var(--grad-shade), var(--major);
+    color: var(--on-major);
+    clip-path: polygon(50% 0, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%);
   }
+  .msg.broadcaster .msg-name { color: #ffffff; }
+  /* ...and only the broadcaster's message has the tinted backing */
+  .msg.broadcaster { background: var(--grad-backing); }
 </style>
 </head>
 <body>
-<div id="chat-wrap"></div>
+<div id="chat-clip"><div id="chat-wrap"></div></div>
 
 <script src="/js/ws-client.js"></script>
 <script>
@@ -139,14 +118,6 @@
 const wrap = document.getElementById('chat-wrap');
 const MAX_MESSAGES = 12;
 const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-function cssColor(name) {
-  const probe = document.createElement('span');
-  probe.style.color = `var(${name})`;
-  document.body.appendChild(probe);
-  const color = getComputedStyle(probe).color;
-  probe.remove();
-  return color;
-}
 
 // Generate a stable color for users without one set
 function userColor(name) {
@@ -158,38 +129,40 @@ function userColor(name) {
   return `hsl(${hue % 360}, ${token('--user-sat')}, ${token('--user-lit')})`;
 }
 
+// A colour sent with the event is used only if the browser accepts it as a colour
+function safeColor(color) {
+  return typeof color === 'string' && CSS.supports('color', color) ? color : null;
+}
+
 function addMessage({ user, text, color, badges = [], isHtml = false }) {
   // Remove old messages if over limit
-  const msgs = wrap.querySelectorAll('.msg');
+  const msgs = wrap.querySelectorAll('.msg:not(.exiting)');
   if (msgs.length >= MAX_MESSAGES) {
     const oldest = msgs[0];
     oldest.classList.add('exiting');
     oldest.addEventListener('animationend', () => oldest.remove(), { once: true });
   }
 
-  const c = color || userColor(user);
-  const initials = user.slice(0, 2).toUpperCase();
+  const c = safeColor(color) || userColor(user);
   const isBroadcaster = badges.includes('broadcaster');
-  const badgeHtml = badges
-    .filter(b => ['mod','vip','broadcaster','sub'].includes(b))
-    .map(b => `<span class="badge">${b.toUpperCase()}</span>`)
+  // Roles: the broadcaster's disc is a hexagon, mod and vip get a word; sub is not shown
+  const roleHtml = badges
+    .filter(b => ['mod','vip'].includes(b))
+    .map(b => `<span class="msg-role">${b}</span>`)
     .join('');
 
   const el = document.createElement('div');
   el.className = `msg${isBroadcaster ? ' broadcaster' : ''}`;
   el.dataset.user = user.toLowerCase();
-  el.style.setProperty('--user-color', c);
-  el.innerHTML = `
-    <div class="msg-avatar">${escHtml(initials)}</div>
-    <div class="msg-body">
-      <div class="msg-name">${escHtml(user)}${badgeHtml}</div>
-      <div class="msg-text">${isHtml ? text : escHtml(text)}</div>
-    </div>
-  `;
+  // Every name is mixed with white, so a dark Twitch colour stays readable on the dark backing
+  el.style.setProperty('--user-color', `color-mix(in oklab, ${c} 55%, white)`);
+  el.innerHTML =
+    `<div class="msg-avatar">${escHtml(user.slice(0, 2).toUpperCase())}</div>` +
+    `<div class="msg-body">` +
+      `<div class="msg-head"><span class="msg-name">${escHtml(user)}</span>${roleHtml}</div>` +
+      `<div class="msg-text">${isHtml ? text : escHtml(text)}</div>` +
+    `</div>`;
   wrap.appendChild(el);
-
-  // Keep scroll at bottom
-  wrap.scrollTop = wrap.scrollHeight;
 }
 
 function escHtml(str) {
@@ -206,7 +179,6 @@ window.addEventListener('overlay:clearchat', () => {
   });
 });
 
-// after line 130, after the overlay:chat listener
 window.addEventListener('overlay:ban', e => {
   const name = e.detail.user.toLowerCase();
   wrap.querySelectorAll(`.msg[data-user="${name}"]`).forEach(el => {
@@ -214,15 +186,6 @@ window.addEventListener('overlay:ban', e => {
     el.addEventListener('animationend', () => el.remove(), { once: true });
   });
 });
-
-// ── Dev: seed a few demo messages on load ─────────────────
-const demos = [
-  { user: 'darkshoxx',  text: 'Chat overlay is live 🎮', color: cssColor('--purple'), badges: ['broadcaster'] },
-  // { user: 'CoolViewer', text: 'LUL that was amazing!!', color: cssColor('--cyan') },
-  // { user: 'MystFan99',  text: 'pokemon gen3 let\'s go!!', color: cssColor('--amber') },
-  // { user: 'SpeedDemon', text: 'spin', color: cssColor('--green'), badges: ['sub'] },
-];
-demos.forEach((d, i) => setTimeout(() => addMessage(d), i * 200));
 </script>
 </body>
 </html>

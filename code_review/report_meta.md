@@ -233,7 +233,8 @@ The repo is the automation stack for the darkshoxx Twitch stream. It has three p
 - **2026-12-27, part 3:** done. New `src/shoxx_twitch_bot/log.py`, called from `bot/__init__.py`: console and `logs/bot.log` (1 MB, five kept), level from `LOG_LEVEL` in `.env`, default `INFO`. The bot's `print` calls are log calls with levels (136 log calls; one `print` is left on purpose in `pokemon.py`). `demo_queue.py` logs its three formerly silent places and what the queue does. Five catch-all places log the traceback. Chat messages are `DEBUG`. 552 Python tests (19 new), coverage 99%, 59 server tests, flake8 0. Tried for real outside OBS only.
 - **Version:** 1.3.1 before (tagged, release published), 1.4.0 after.
 - **Left to the user:** live check in OBS (script log window, `logs/bot.log`), commit and push, tag `1.4.0` after a green run.
-- **Not checked:** the bot inside OBS; the run on GitHub.
+- **2026-12-27, run on GitHub:** run 52174518449 for the commit "Task 13: Logging" passed (Windows 2m9s, Linux 3m58s).
+- **Not checked:** the bot inside OBS (the reviewer has no report of the live check yet).
 
 ### Open point on version tags (2026-12-22)
 

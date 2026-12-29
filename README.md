@@ -119,6 +119,18 @@ In OBS open Tools > Scripts and add `obs_script.py` from the repo root. When the
 
 The server window lists every page and button address. The pages are added in OBS as browser sources, for example `http://localhost:3000/alerts`.
 
+When the bot starts, it restarts the webcam source `BGRemoved Facecam` and leaves it switched on, whether it was on or off before.
+
+### Moving through the queue
+
+Owner only, in chat, on the queue control page (`http://localhost:3000/queue-control`) or as a Stream Deck button:
+
+| Chat | Button address (POST) | What it does |
+|---|---|---|
+| `!next` | `/queue/next` | finishes the current entry (for a demo: removes its shortcut), then sets the Twitch category for the following entry and launches its shortcut |
+| `!start` | `/queue/start` | sets the Twitch category for the current entry and launches its shortcut. Nothing is finished or removed, so it can be repeated: use it for the first game of the day, or to pick up again after the queue changed |
+| `!set` | | sets the Twitch category only: for the current entry, or with `!set <game>` for any game |
+
 ### The bot without OBS
 
 ```
@@ -199,10 +211,10 @@ The video clips are in `stream-overlay/public/assets/videos/` and are not kept i
 
 ```
 conda activate TwitchBot
-python -m pytest                     # 552 Python tests
+python -m pytest                     # 564 Python tests
 
 cd stream-overlay
-npm test                             # 59 tests of the server's access rules
+npm test                             # 62 tests of the server's access rules
 ```
 
 No test talks to Twitch, OBS or the internet, reads `.env`, or writes into the repo (no log file either). A subset is picked with `-m`, for example `python -m pytest -m "fast and critical"` or `-m "not known_bug"`. A test for a bug that is known and not fixed yet goes into a `known_bugs/` folder next to the other tests of its part; at the moment there is none.

@@ -2,138 +2,170 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Queue Control – darkshoxx</title>
 <link rel="stylesheet" href="/css/tokens.css">
 <style>
-  html, body { min-height:100vh; width:100vw; background:var(--void); overflow:auto; }
-  body { padding:28px 32px; box-sizing:border-box; font-family:var(--font-body); }
-
-  h1 {
-    font-family:var(--font-display); font-size:20px; font-weight:900;
-    letter-spacing:.12em; text-transform:uppercase;
-    color:var(--cyan); text-shadow:var(--glow-cyan); margin-bottom:3px;
+  /* ── Shared by the three control pages (hub, queue control, bingo plugboard) ──
+     A working tool: plain ground, body font, no glow. Three button ranks:
+     main (filled accent, tallest), ordinary (grey fill), quiet (outline only). */
+  html { background:var(--void); width:100%; height:auto; overflow:auto; }
+  body {
+    background:var(--void); width:100%; height:auto; min-height:100vh; overflow:visible;
+    padding:28px 32px 56px;
+    font-family:var(--font-body); font-size:16px; line-height:1.5; color:var(--text);
   }
-  .subtitle { font-family:var(--font-mono); font-size:11px; color:var(--text-muted); letter-spacing:.1em; margin-bottom:24px; }
-
-  /* ── Layout: left panel (controls) + right panel (full queue) ── */
-  .layout { display:grid; grid-template-columns:320px 1fr; gap:24px; align-items:start; }
-
-  /* ── Panels ── */
-  .panel {
-    background:var(--surface); border:1px solid var(--border);
-    border-radius:var(--r-lg); padding:18px;
-  }
-  .panel-title {
-    font-family:var(--font-display); font-size:10px; font-weight:700;
-    letter-spacing:.2em; text-transform:uppercase; color:var(--text-muted);
-    margin-bottom:14px; padding-bottom:8px; border-bottom:1px solid var(--border);
-  }
-
-  /* ── Buttons ── */
+  .page { max-width:1180px; }
+  h1 { font-size:26px; font-weight:700; line-height:1.2; }
+  .lede { font-size:15px; color:var(--text-muted); margin-top:4px; }
+  h2 { font-size:18px; font-weight:600; line-height:1.3; margin-bottom:10px; }
+  button { font:inherit; color:inherit; }
   .btn {
-    font-family:var(--font-display); font-size:10px; font-weight:700;
-    letter-spacing:.1em; text-transform:uppercase;
-    padding:8px 16px; border-radius:var(--r-sm); border:1px solid;
-    cursor:pointer; transition:all .15s; width:100%; margin-bottom:6px;
-    display:flex; align-items:center; gap:8px;
+    min-height:44px; padding:8px 18px;
+    background:var(--elevated); color:var(--text);
+    border:1px solid transparent; border-radius:6px;
+    font-size:16px; font-weight:500; line-height:1.3; text-align:left;
+    cursor:pointer; touch-action:manipulation;
   }
-  .btn:active { transform:scale(.97); }
-  .btn-next    { background:var(--cyan-a08); border-color:var(--cyan); color:var(--cyan); }
-  .btn-next:hover { background:var(--cyan-a18); box-shadow:var(--glow-cyan); }
-  .btn-open    { background:var(--green-a08); border-color:var(--green); color:var(--green); }
-  .btn-open:hover { background:var(--green-a18); }
-  .btn-close   { background:var(--danger-a08); border-color:var(--danger); color:var(--danger); }
-  .btn-close:hover { background:var(--danger-a18); }
-  .btn-reload  { background:var(--amber-a08); border-color:var(--amber); color:var(--amber); }
-  .btn-reload:hover { background:var(--amber-a18); }
-  .btn-muted   { background:var(--white-a04); border-color:var(--border); color:var(--text-muted); }
-  .btn-muted:hover { border-color:var(--cyan); color:var(--text); }
+  .btn:active { transform:translateY(1px); }
+  .btn:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
+  .btn-quiet { background:transparent; border-color:rgba(var(--text-muted-rgb), .55); }
+  @media (hover:hover) {
+    .btn:hover { filter:brightness(1.2); }
+    .btn-quiet:hover { filter:none; background:var(--surface); border-color:var(--text-muted); }
+  }
 
-  /* ── Status box ── */
+  /* ── Queue control ── */
+  header { margin-bottom:28px; }
+  .layout { display:grid; grid-template-columns:380px minmax(0, 1fr); gap:56px; align-items:start; }
+  @media (max-width:860px) { .layout { grid-template-columns:1fr; gap:36px; } }
+
+  .controls section { margin-top:32px; }
+  .controls .btn { width:100%; display:block; }
+
+  /* Main actions: the two used for every entry */
+  .btn-sub { display:block; font-size:15px; font-weight:400; }
+  .btn-next {
+    min-height:76px; padding:12px 20px;
+    background:var(--major); color:var(--on-major);
+    font-size:24px; font-weight:700;
+  }
+  .btn-start {
+    min-height:64px; padding:10px 20px; margin-top:10px;
+    font-size:19px; font-weight:600;
+  }
+  .btn-start .btn-sub { color:var(--text-muted); }
+
+  /* Reply from the bot */
   #status-box {
-    background:var(--elevated); border:1px solid var(--border);
-    border-radius:var(--r-sm); padding:10px 12px; margin-top:10px;
-    font-family:var(--font-mono); font-size:11px; color:var(--text-muted);
-    min-height:44px; line-height:1.5;
+    margin-top:14px; padding:10px 14px; min-height:46px;
+    border-left:4px solid var(--border);
+    font-size:15px; line-height:1.45; color:var(--text-muted);
+    white-space:pre-wrap; overflow-wrap:anywhere;
   }
-  #status-box.ok  { border-color:var(--green); color:var(--green); }
-  #status-box.err { border-color:var(--danger); color:var(--danger); }
+  #status-box.ok  { border-left-color:var(--green);  color:var(--text); }
+  #status-box.err { border-left-color:var(--danger); color:var(--text); }
+  #status-box.ok::before  { content:'Bot: '; font-weight:600; color:var(--green); }
+  #status-box.err::before { content:'Problem: '; font-weight:600; color:var(--danger); }
 
-  /* ── Queue state indicator ── */
-  .q-state { display:flex; align-items:center; gap:8px; margin-bottom:14px; }
-  .q-state-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
-  .q-state-dot.open   { background:var(--green); box-shadow:var(--glow-green); }
-  .q-state-dot.closed { background:var(--danger); }
-  .q-state-label { font-family:var(--font-mono); font-size:11px; color:var(--text-muted); }
+  /* Open / closed: the state is a sentence; the button of the current state is filled */
+  .q-state { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .q-state-dot { width:14px; height:14px; flex-shrink:0; border:2px solid var(--text-muted); border-radius:50%; }
+  .q-state-dot.open   { background:var(--green); border-color:var(--green); }
+  .q-state-dot.closed { border-color:var(--danger); border-radius:2px; }
+  .q-state-label { font-size:18px; font-weight:600; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .pair .btn { text-align:center; padding-left:8px; padding-right:8px; }
+  .btn-open, .btn-close { background:transparent; border-color:rgba(var(--text-muted-rgb), .55); min-height:48px; }
+  .state:has(.q-state-dot.open)   .btn-open,
+  .state:has(.q-state-dot.closed) .btn-close { background:var(--text); border-color:var(--text); color:var(--void); font-weight:600; }
 
-  /* ── Full queue list ── */
-  #full-queue { display:flex; flex-direction:column; gap:5px; }
+  .stack { display:grid; gap:8px; }
 
+  .rare { margin-top:40px; padding-top:20px; border-top:1px solid var(--border); }
+  .rare h2 { font-size:16px; color:var(--text-muted); }
+  .rare .btn { width:auto; font-size:15px; }
+
+  /* ── The queue: one list, rows divided by a line ── */
+  .queue-head { display:flex; align-items:baseline; gap:12px; margin-bottom:6px; }
+  .queue-head h2 { margin-bottom:0; }
+  .queue-count { font-size:15px; color:var(--text-muted); }
   .fq-entry {
-    display:flex; align-items:center; gap:10px;
-    padding:7px 12px;
-    background:var(--elevated); border-left:3px solid var(--ec,var(--border));
-    border-radius:0 var(--r-sm) var(--r-sm) 0;
+    display:flex; align-items:baseline; gap:14px;
+    padding:11px 0; border-top:1px solid var(--border);
   }
   .fq-pos {
-    flex-shrink:0; width:18px; height:18px; border-radius:50%;
-    border:1px solid var(--ec,var(--border)); display:flex; align-items:center;
-    justify-content:center; font-family:var(--font-display); font-size:9px;
-    font-weight:900; color:var(--ec,var(--text-muted)); opacity:.8;
+    flex-shrink:0; width:26px; text-align:right;
+    font-size:16px; font-weight:600; color:var(--text-muted); font-variant-numeric:tabular-nums;
   }
-  .fq-body { flex:1; min-width:0; }
-  .fq-type {
-    font-family:var(--font-display); font-size:7px; font-weight:700;
-    letter-spacing:.14em; text-transform:uppercase;
-    color:var(--ec,var(--text-muted)); opacity:.65; margin-bottom:1px;
+  .fq-body { flex:1; min-width:0; display:flex; align-items:baseline; justify-content:space-between; gap:16px; }
+  .fq-label { order:1; flex:1; min-width:0; font-size:17px; color:var(--text); overflow-wrap:anywhere; }
+  .fq-type  { order:2; flex-shrink:0; font-size:15px; color:var(--ec, var(--text-muted)); }
+  .fq-type::before {
+    content:''; display:inline-block; width:10px; height:10px; margin-right:8px;
+    background:var(--ec, var(--text-muted));
   }
-  .fq-label {
-    font-family:var(--font-mono); font-size:11px; color:var(--text);
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-  }
-  .fq-entry:first-child .fq-label { color:var(--ec,var(--text)); font-weight:700; }
-  .fq-empty { font-family:var(--font-mono); font-size:11px; color:var(--text-muted); padding:12px 0; }
-
-  .divider { height:1px; background:var(--border); margin:12px 0; }
+  .fq-entry:first-child { padding:14px 0; }
+  .fq-entry:first-child .fq-label { font-size:21px; font-weight:700; }
+  .fq-entry:first-child .fq-pos { font-size:21px; color:var(--text); }
+  .fq-empty { font-size:16px; color:var(--text-muted); padding:12px 0; border-top:1px solid var(--border); }
 </style>
 </head>
 <body>
-<h1>Queue Control</h1>
-<div class="subtitle">Controls for darkshoxx demo queue · auto-refreshes every 3s</div>
+<div class="page">
+<header>
+  <h1>Queue control</h1>
+  <p class="lede">Demo queue for darkshoxx. The list refreshes every 3 seconds.</p>
+</header>
 
 <div class="layout">
 
   <!-- Left: controls -->
-  <div>
-    <div class="panel">
-      <div class="panel-title">Queue State</div>
+  <div class="controls">
+    <button class="btn btn-next"  onclick="action('next')">Next <span class="btn-sub">remove the top entry</span></button>
+    <button class="btn btn-start" onclick="action('start')">Start current <span class="btn-sub">set the category and launch</span></button>
+
+    <div id="status-box">Ready.</div>
+
+    <section class="state">
+      <h2>Submissions</h2>
       <div class="q-state">
         <div class="q-state-dot" id="q-dot"></div>
         <div class="q-state-label" id="q-state-label">Loading…</div>
       </div>
-      <button class="btn btn-open"  onclick="action('open')">▶ Open Queue</button>
-      <button class="btn btn-close" onclick="action('close')">■ Close Queue</button>
-    </div>
+      <div class="pair">
+        <button class="btn btn-open"  onclick="action('open')">Open queue</button>
+        <button class="btn btn-close" onclick="action('close')">Close queue</button>
+      </div>
+    </section>
 
-    <div class="panel" style="margin-top:16px">
-      <div class="panel-title">Navigation</div>
-      <button class="btn btn-next"   onclick="action('next')">⏭ Next (pop top)</button>
-      <button class="btn btn-muted"  onclick="action('current')">◉ Print Current</button>
-      <button class="btn btn-muted"  onclick="action('peek')">◎ Print Next</button>
-      <button class="btn btn-muted"  onclick="action('fuzzy', 'no')">✕ Category: no (Games + Demos)</button>
-      <div class="divider"></div>
-      <button class="btn btn-reload" onclick="action('reload')">↺ Reload labels from file</button>
-    </div>
+    <section>
+      <h2>Other commands</h2>
+      <div class="stack">
+        <div class="pair">
+          <button class="btn" onclick="action('current')">Print current</button>
+          <button class="btn" onclick="action('peek')">Print next</button>
+        </div>
+        <button class="btn" onclick="action('fuzzy', 'no')">Category: no <span class="btn-sub" style="display:inline; color:var(--text-muted)">(use Games + Demos)</span></button>
+      </div>
+    </section>
 
-    <div id="status-box">Ready.</div>
+    <section class="rare">
+      <h2>Rarely needed</h2>
+      <button class="btn btn-quiet" onclick="action('reload')">Reload labels from file</button>
+    </section>
   </div>
 
   <!-- Right: full queue -->
-  <div class="panel">
-    <div class="panel-title">Full Queue (<span id="q-count">0</span> entries)</div>
+  <div class="queue">
+    <div class="queue-head">
+      <h2>Queue</h2>
+      <div class="queue-count"><span id="q-count">0</span> entries</div>
+    </div>
     <div id="full-queue"><div class="fq-empty">Loading…</div></div>
   </div>
 
+</div>
 </div>
 
 <script src="/js/ws-client.js"></script>
@@ -146,7 +178,8 @@ function cssColor(name) {
   probe.remove();
   return color;
 }
-const COLORS = { weightless: cssColor('--cyan'), weighted: cssColor('--purple-bright'), usual: cssColor('--amber') };
+// Text colours: the light ink tints, never the raw accent hues (unreadable on dark in the Christmas theme).
+const COLORS = { weightless: cssColor('--major-ink'), weighted: cssColor('--minor-ink'), usual: cssColor('--amber') };
 
 function entryColor(e) {
   if (e.type==='usual') return COLORS.usual;

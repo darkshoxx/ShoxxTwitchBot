@@ -5,110 +5,82 @@
 <title>Queue – darkshoxx</title>
 <link rel="stylesheet" href="/css/tokens.css">
 <style>
+  /* OBS: Browser Source 400 × 175 px. Three entries need about 150 px. */
   html, body { width:400px; background:transparent; overflow:hidden; }
 
-  #queue-root { padding:6px 0 10px; display:flex; flex-direction:column; gap:5px; }
+  /* One backing for the whole list */
+  #queue-root {
+    /* a 3 px edge in the signature gradient along the top, over the backing */
+    background: var(--grad-signature) top left / 100% 3px no-repeat, var(--grad-backing);
+    padding: 10px 14px;
+    font-family: var(--font-body);
+  }
 
   .q-header {
-    font-family:var(--font-display); font-size:9px; font-weight:700;
-    letter-spacing:.22em; text-transform:uppercase; color:var(--text-muted);
-    padding:0 12px 7px; border-bottom:1px solid var(--border); margin-bottom:2px;
-    display:flex; align-items:center; justify-content:space-between;
+    font-size: 14px; font-weight: 700; line-height: 1.3;
+    color: #c3ccdb;
+    margin-bottom: 5px;
   }
-  .q-dots { display:flex; gap:4px; align-items:center; }
-  .q-dot  { width:6px; height:6px; border-radius:50%; }
-  .dot-wl { background:var(--cyan); box-shadow:var(--glow-dot-cyan); }
-  .dot-wt { background:var(--purple-bright); box-shadow:var(--glow-dot-purple); }
-  .dot-us { background:var(--amber); box-shadow:var(--glow-dot-amber); }
-  .q-closed {
-    font-family:var(--font-display); font-size:8px; font-weight:700;
-    letter-spacing:.12em; text-transform:uppercase; color:var(--danger);
-    border:1px solid var(--danger); border-radius:2px; padding:1px 5px; opacity:.7;
-  }
+  .q-header.closed { color: #fca5a5; }
 
+  #entries { display: flex; flex-direction: column; gap: 4px; }
+
+  /* An entry: a bare numeral, then the game. The numeral's colour is the kind. */
   .q-entry {
-    display:flex; align-items:center; gap:10px;
-    padding:8px 12px;
-    background:var(--surface-a80);
-    border-left:3px solid var(--ec,var(--border));
-    border-radius:0 var(--r-sm) var(--r-sm) 0;
-    backdrop-filter:blur(6px);
-    position:relative; overflow:hidden;
-    animation:eIn .35s var(--ease-out-expo) both;
+    display: flex; align-items: baseline; gap: 10px;
+    animation: eIn .3s ease-out both;
   }
-  .q-entry::before {
-    content:''; position:absolute; top:0; left:0; right:0; height:1px;
-    background:linear-gradient(90deg,transparent,var(--ec,transparent),transparent);
-    opacity:.5;
-  }
-  @keyframes eIn { from{opacity:0;transform:translateX(-10px)} to{opacity:1;transform:translateX(0)} }
-  .q-entry:first-of-type { background:var(--surface-a92); }
+  @keyframes eIn { from { opacity: 0; } to { opacity: 1; } }
 
   .q-pos {
-    flex-shrink:0; width:20px; height:20px; border-radius:50%;
-    border:1px solid var(--ec,var(--border));
-    display:flex; align-items:center; justify-content:center;
-    font-family:var(--font-display); font-size:10px; font-weight:900;
-    color:var(--ec,var(--text-muted)); opacity:.85;
+    flex-shrink: 0; width: 18px;
+    font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 700; font-size: 16px;
+    line-height: 1;
+    color: var(--major-ink);              /* submission */
   }
-  .q-body { flex:1; min-width:0; }
-  .q-type {
-    font-family:var(--font-display); font-size:8px; font-weight:700;
-    letter-spacing:.15em; text-transform:uppercase;
-    color:var(--ec,var(--text-muted)); opacity:.7; margin-bottom:2px;
+  .q-entry.demo .q-pos { color: #f59e0b; } /* demo */
+
+  .q-body { flex: 1; min-width: 0; }
+  .q-title, .q-from {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .q-label {
-    font-family:var(--font-mono); font-size:12px; color:var(--text);
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.3;
-  }
-  .q-entry:first-of-type .q-label { font-size:13px; color:var(--ec,var(--text)); }
-  .q-empty {
-    font-family:var(--font-mono); font-size:11px; color:var(--text-muted);
-    text-align:center; padding:16px 12px; letter-spacing:.05em;
-  }
+  .q-title { font-size: 15px; font-weight: 500; line-height: 1.4; color: #cbd5e1; }
+  .q-who   { color: #8892aa; }
+  .q-from  { font-size: 14px; font-weight: 500; line-height: 1.3; color: #8892aa; }
+
+  /* Entry 1 is what happens next: bigger, white, and the submitter on a line of their own */
+  .q-entry:first-child .q-pos   { font-size: 24px; }
+  .q-entry:first-child .q-title { font-size: 20px; font-weight: 700; line-height: 1.25; color: #ffffff; }
+
+  .q-empty { font-size: 15px; line-height: 1.4; color: #8892aa; }
 </style>
 </head>
 <body>
 <div id="queue-root">
-  <div class="q-header">
-    <span>Up Next</span>
-    <div class="q-dots">
-      <div class="q-dot dot-wl" title="Submission"></div>
-      <div class="q-dot dot-wt" title="Weighted submission"></div>
-      <div class="q-dot dot-us" title="Usual demo"></div>
-      <span class="q-closed" id="closed-badge" style="display:none">Closed</span>
-    </div>
-  </div>
+  <div class="q-header" id="q-header">Up next</div>
   <div id="entries"></div>
 </div>
+<script src="/js/ws-client.js"></script>
 <script>
 const MAX_SHOW = 3;
-function cssColor(name) {
-  const probe = document.createElement('span');
-  probe.style.color = `var(${name})`;
-  document.body.appendChild(probe);
-  const color = getComputedStyle(probe).color;
-  probe.remove();
-  return color;
-}
-const COLORS = { weightless: cssColor('--cyan'), weighted: cssColor('--purple-bright'), usual: cssColor('--amber') };
 
 // Keep track of previous state to avoid unnecessary re-renders
 let lastRenderKey = '';
 
-function entryColor(e) {
-  if (e.type==='usual') return COLORS.usual;
-  return e.weight ? COLORS.weighted : COLORS.weightless;
+function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+// The game is the subject, so it comes first. A submission without a game shows its user instead.
+function entryHtml(e, i) {
+  const isDemo = e.type === 'usual';
+  const title  = isDemo ? e.game : (e.game || e.user);
+  const who    = !isDemo && e.game ? e.user : '';
+  const body = i === 0
+    ? `<div class="q-title">${esc(title)}</div>${who ? `<div class="q-from">from ${esc(who)}</div>` : ''}`
+    : `<div class="q-title">${esc(title)}${who ? `<span class="q-who"> · ${esc(who)}</span>` : ''}</div>`;
+  return `<div class="q-entry ${isDemo ? 'demo' : 'submission'}">
+      <div class="q-pos">${i + 1}</div>
+      <div class="q-body">${body}</div></div>`;
 }
-function entryTypeLabel(e) {
-  if (e.type==='usual') return 'Demo';
-  return e.weight ? 'Submission (queued)' : 'Submission';
-}
-function entryLabel(e) {
-  if (e.type==='usual') return e.game;
-  return e.game ? `${e.user} — ${e.game}` : e.user;
-}
-function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 
 function render(entries, isOpen) {
   // Create a unique fingerprint key representing the current queue state
@@ -121,22 +93,16 @@ function render(entries, isOpen) {
   }
   lastRenderKey = currentRenderKey;
 
-  document.getElementById('closed-badge').style.display = isOpen ? 'none' : 'inline';
+  const header = document.getElementById('q-header');
+  header.textContent = isOpen ? 'Up next' : 'Queue closed';
+  header.classList.toggle('closed', !isOpen);
+
   const container = document.getElementById('entries');
   if (!entries.length) {
-    container.innerHTML = '<div class="q-empty">Queue is empty</div>';
+    container.innerHTML = '<div class="q-empty">Nothing queued</div>';
     return;
   }
-
-  container.innerHTML = visibleEntries.map((e,i) => {
-    const c = entryColor(e);
-    return `<div class="q-entry" style="--ec:${c}">
-      <div class="q-pos">${i+1}</div>
-      <div class="q-body">
-        <div class="q-type">${entryTypeLabel(e)}</div>
-        <div class="q-label">${esc(entryLabel(e))}</div>
-      </div></div>`;
-  }).join('');
+  container.innerHTML = visibleEntries.map(entryHtml).join('');
 }
 
 async function poll() {

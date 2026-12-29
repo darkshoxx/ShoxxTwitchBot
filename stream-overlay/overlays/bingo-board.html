@@ -6,87 +6,122 @@
 <link rel="stylesheet" href="/css/tokens.css">
 <style>
   /*
-    OBS: Add as Browser Source, ~400 × 420 px, transparent background.
+    OBS: Add as Browser Source, 400 × 600 px, transparent background.
+    The page is 592 px high (35 header + 5 × 110 cells + 4 lines + 3 border).
     Board is generated once on load from the label list — refresh to regenerate.
   */
   html, body {
     width: 400px; background: transparent; overflow: hidden;
   }
 
+  /* Five letters, one above each column: the card's cap, one piece with its border */
   .board-header {
-    font-family: var(--font-display);
-    font-size: 11px; font-weight: 900;
-    letter-spacing: .25em; text-transform: uppercase;
-    color: var(--cyan); text-shadow: var(--glow-cyan);
-    text-align: center;
-    padding: 8px 0 10px;
-  }
-
-  /* ── 5×5 grid ── */
-  #bingo-grid {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    gap: 3px;
-    padding: 0 4px 6px;
-  }
-
-  .cell {
-    aspect-ratio: 1;
-    background: var(--surface-a85);
-    border: 1px solid var(--border);
-    border-radius: var(--r-sm);
-    display: flex; align-items: center; justify-content: center;
-    padding: 4px;
+    gap: 1px;
+    padding: 0 3px;
+    height: 35px;
+    font-family: var(--font-body);
+    font-size: 22px; font-weight: 800;
+    line-height: 35px;
+    color: #0d0f14;
+    background: #e2e8f0;
     text-align: center;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--text-muted);
-    line-height: 1.2;
-    transition: background .3s, border-color .3s, color .3s, box-shadow .3s;
+  }
+
+  /* ── One card: the gaps between the cells are the grid lines ── */
+  #bingo-grid {
     position: relative;
-    overflow: hidden;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1px;
+    padding: 0;
+    background: rgba(226, 232, 240, .16);
+    border: 3px solid #e2e8f0;
+    border-top: 0;
   }
 
-  /* FREE space */
-  .cell.free {
-    background: var(--purple-a20);
-    border-color: var(--purple);
-    color: var(--purple-bright);
-    font-weight: 700;
-    font-size: 8px;
-    letter-spacing: .08em;
-    text-transform: uppercase;
+  /* Layers inside the grid: cell ground (0), stamp (1), line bar (2), label (3) */
+  .cell {
+    position: relative;
+    height: 110px;
+    background: #141720;
+    display: flex; align-items: center; justify-content: center;
+    padding: 2px 3px;
+    text-align: center;
+    font-family: var(--font-body);
+    font-size: 15px; font-weight: 600;
+    color: #e2e8f0;
+    line-height: 1.2;
+  }
+  .cell.long { font-size: 13px; }
+  .cell .lbl {
+    position: relative; z-index: 3;
+    display: block; width: 100%; min-width: 0;   /* min-width: a long word must not widen the label */
+    overflow-wrap: anywhere; hyphens: auto;
   }
 
-  /* Called — lights up */
-  .cell.called {
-    background: var(--cyan-a12);
-    border-color: var(--cyan);
-    color: var(--cyan);
-    box-shadow: var(--shadow-cell-called);
-  }
-  .cell.called::after {
+  /* ── The stamp: a called square and the free square ── */
+  .cell.called::after,
+  .cell.free::after {
     content: '';
-    position: absolute; inset: 0;
-    background: var(--grad-called-sheen);
+    position: absolute; z-index: 1;
+    left: 50%; top: 50%;
+    width: 70px; height: 70px;
+    margin: -35px 0 0 -35px;
+    /* the stamp's colour, deeper towards its rim */
+    background: var(--grad-stamp), var(--stamp-fill, rgba(var(--major-rgb), .6));
+    border-radius: var(--stamp-radius);
+    transform: rotate(calc(var(--i) * 37deg));
   }
+  .cell.called::after { animation: stampIn .18s ease-out both; }
+  @keyframes stampIn {
+    from { transform: rotate(calc(var(--i) * 37deg)) scale(1.5); }
+    to   { transform: rotate(calc(var(--i) * 37deg)) scale(1); }
+  }
+  .cell.called { color: #ffffff; font-weight: 700; }
 
-  /* Bingo line highlight */
-  .cell.bingo-line {
-    background: var(--amber-a18);
-    border-color: var(--amber);
-    color: var(--amber);
-    box-shadow: var(--shadow-cell-bingo);
+  /* Free square: the same stamp in the minor hue, one star, no word */
+  .cell.free::after { --stamp-fill: var(--minor); }
+  .cell.free svg { position: relative; z-index: 3; width: 22px; height: 22px; display: block; }
+
+  /* Christmas: the stamp is a bauble, a round fill with a loop on top */
+  :root[data-theme="christmas"] .cell.called::before,
+  :root[data-theme="christmas"] .cell.free::before {
+    content: '';
+    position: absolute; z-index: 1;
+    left: 50%; top: 13px;
+    width: 10px; height: 10px;
+    margin-left: -5px;
+    border: 3px solid rgb(var(--major-rgb));
+    border-radius: 50%;
+  }
+  :root[data-theme="christmas"] .cell.free::before { border-color: var(--minor); }
+
+  /* ── Completed line: the five stamps turn amber and one bar is drawn across them ── */
+  .cell.bingo-line::after { --stamp-fill: rgba(245, 158, 11, .7); }
+  :root[data-theme="christmas"] .cell.bingo-line::before { border-color: #f59e0b; }
+  .line-bar {
+    position: absolute; z-index: 2;
+    height: 5px;
+    margin-top: -2.5px;
+    background: #f59e0b;
+    transform-origin: 0 50%;
+    pointer-events: none;
   }
 </style>
 </head>
 <body>
-<div class="board-header">B I N G O</div>
+<div class="board-header"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
 <div id="bingo-grid"></div>
 
 <script src="/js/ws-client.js"></script>
 <script>
 const GRID_SIZE = 5;
+const LONG_LABEL = 20; // labels longer than this start at 13 px
+const MIN_LABEL  = 10; // no label is set smaller than this
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon fill="#ffffff" points="12,1.5 15.1,8.3 22.5,9.2 17,14.2 18.5,21.5 12,17.8 5.5,21.5 7,14.2 1.5,9.2 8.9,8.3"/></svg>';
 let boardLabels = []; // 25 labels for this board (index 12 = FREE)
 let calledSet   = new Set();
 
@@ -118,13 +153,41 @@ function renderGrid() {
     const el = document.createElement('div');
     const isFree   = label === null;
     const isCalled = !isFree && calledSet.has(label);
-    el.className = `cell${isFree ? ' free' : ''}${isCalled ? ' called' : ''}`;
-    el.textContent = isFree ? '★ FREE ★' : label;
+    el.className = `cell${isFree ? ' free' : ''}${isCalled ? ' called' : ''}${!isFree && label.length > LONG_LABEL ? ' long' : ''}`;
+    el.style.setProperty('--i', i);   // turns each stamp by a different angle
+    if (isFree) {
+      el.innerHTML = STAR;
+    } else {
+      const text = document.createElement('span');
+      text.className = 'lbl';
+      text.textContent = label;
+      el.appendChild(text);
+    }
     el.dataset.index = i;
     grid.appendChild(el);
+    fitLabel(el);
   });
+  refit();
   checkBingo();
 }
+
+// A label gets the largest size at which none of its words has to be broken (measured in the
+// bold weight of a called square). Only a word too long even at the smallest size is broken.
+function fitLabel(el) {
+  const text = el.querySelector('.lbl');
+  if (!text) return;
+  let size = el.classList.contains('long') ? 13 : 15;
+  text.style.cssText = 'overflow-wrap: normal; hyphens: manual; font-weight: 700';
+  el.style.fontSize = `${size}px`;
+  // A fifth of the card without the four grid lines, less 3 px of padding on each side.
+  // Not the cell's own width: while a word cannot wrap, the column grows with it.
+  const room = (document.getElementById('bingo-grid').clientWidth - 4) / GRID_SIZE - 6;
+  while (size > MIN_LABEL && text.scrollWidth > room) el.style.fontSize = `${--size}px`;
+  text.style.cssText = '';
+}
+// The first measurement may have used a stand-in font
+const labelFonts = Promise.all(['600 15px Inter', '700 15px Inter'].map(font => document.fonts.load(font)));
+const refit = () => labelFonts.then(() => document.querySelectorAll('.cell').forEach(fitLabel), () => {});
 
 function updateCells() {
   boardLabels.forEach((label, i) => {
@@ -149,9 +212,30 @@ function getLines() {
   return lines;
 }
 
+// One bar from the centre of the first cell of a line to the centre of its last cell
+function drawLineBar(grid, line) {
+  const first = document.querySelector(`.cell[data-index="${line[0]}"]`);
+  const last  = document.querySelector(`.cell[data-index="${line[4]}"]`);
+  if (!first || !last) return;
+  const overhang = 26; // how far the bar runs past the two outer centres
+  const x1 = first.offsetLeft + first.offsetWidth / 2, y1 = first.offsetTop + first.offsetHeight / 2;
+  const x2 = last.offsetLeft  + last.offsetWidth / 2,  y2 = last.offsetTop  + last.offsetHeight / 2;
+  const length = Math.hypot(x2 - x1, y2 - y1);
+  const angle  = Math.atan2(y2 - y1, x2 - x1);
+  const bar = document.createElement('div');
+  bar.className = 'line-bar';
+  bar.style.left  = `${x1 - Math.cos(angle) * overhang}px`;
+  bar.style.top   = `${y1 - Math.sin(angle) * overhang}px`;
+  bar.style.width = `${length + 2 * overhang}px`;
+  bar.style.transform = `rotate(${angle}rad)`;
+  grid.appendChild(bar);
+}
+
 function checkBingo() {
+  const grid = document.getElementById('bingo-grid');
   // Remove existing bingo-line highlights
   document.querySelectorAll('.cell.bingo-line').forEach(el => el.classList.remove('bingo-line'));
+  grid.querySelectorAll('.line-bar').forEach(el => el.remove());
 
   getLines().forEach(line => {
     const complete = line.every(i => {
@@ -163,6 +247,7 @@ function checkBingo() {
         const el = document.querySelector(`.cell[data-index="${i}"]`);
         if (el) el.classList.add('bingo-line');
       });
+      drawLineBar(grid, line);
     }
   });
 }

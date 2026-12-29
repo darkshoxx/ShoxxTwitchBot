@@ -5,6 +5,7 @@ records what the code under test asked it to do, so a test can check it afterwar
 """
 import asyncio
 import json
+import types
 
 
 def run(coro):
@@ -281,6 +282,8 @@ class FakeObs:
 
     def __init__(self):
         self.requests = []       # (request name, its settings)
+        self.webcam_active = True    # what the "activate" button toggles; None: OBS reports nothing
+        self.button_works = True
         self.fail_connect = False
         self.connected = 0
         self.disconnected = 0
@@ -297,6 +300,13 @@ class FakeObs:
 
             def call(self, request):
                 outer.requests.append((request.name, dict(request.dataout)))
+                if request.name == "PressInputPropertiesButton" and outer.button_works \
+                        and outer.webcam_active is not None:
+                    outer.webcam_active = not outer.webcam_active
+                if request.name == "GetInputSettings":
+                    settings = {} if outer.webcam_active is None else {"active": outer.webcam_active}
+                    return types.SimpleNamespace(datain={"inputKind": "dshow_input", "inputSettings": settings})
+                return types.SimpleNamespace(datain={})
 
             def disconnect(self):
                 outer.disconnected += 1

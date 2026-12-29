@@ -3,6 +3,30 @@
 All notable changes to this project are listed here, newest first.
 The version number lives in `pyproject.toml`. `stream-overlay/package.json` and its lock file follow it.
 
+## 1.5.0 - 2026-12-27
+
+### Added
+
+- `!start` (owner only), the button address `POST /queue/start` and a button on the queue control page: sets the Twitch category for the entry at the top of the queue and launches its shortcut, as `!next` does for the entry it moves to. Nothing is finished and no shortcut is removed, so it can be repeated.
+
+### Changed
+
+- New look for every overlay page. The pages no longer share one glowing dark card; text is larger and no longer set in the accent colour; apart from the background nothing moves unless an event arrives. Names and words are set in Inter, numbers in JetBrains Mono; Orbitron is no longer used. Refresh the browser sources in OBS to see it.
+  - Alerts: one coloured band with the name and an edge around it, as wide as its sentence, up to 760 px (was 560). The framed video has the game frame's line. The Pokémon picture stands about 150 px above its band. Check in OBS that nothing in the scene is covered.
+  - Bingo board: one card with grid lines; a called square gets a stamp behind its label (a bauble in the Christmas theme), a completed line a bar. The board is taller: set its browser source in OBS to 400 x 600 (was 400 x 420). Each label gets the largest text at which no word is split.
+  - Called squares: a two-column list, newest first; rows and text shrink as the list grows, up to 36 squares, and the text also shrinks until no label is cut.
+  - Game frames: one line of 6 px running from one theme colour to the other (was a line of 2 px), so 4 px more of the picture's edge is covered on each side.
+  - HUD: text without boxes. The song line appears when the first song arrives.
+  - Queue: a list with the current entry set larger. It now follows the theme (it showed the regular colours in the Christmas theme).
+  - Chat: one block per message with a disc of the name's first two letters; roles are written as words. The test message at start is gone.
+  - Webcam frame: a slightly heavier line and dashed ring, standing still; it flashes once on a follow, a sub or a raid. The name plate has a solid fill and pointed ends. The colour key in OBS stays as it is.
+  - Notescam and LiveSplit: a plain frame of 4 px; the notescam has a small "Notes" tab.
+  - Background: the same moving pattern, dimmer and half as fast; scanlines, the drifting haze and the bright ring on the glyphs are gone.
+  - Control pages (hub, queue control, bingo plugboard): a plain tool look; some buttons are regrouped and reworded.
+- `public/css/tokens.css`: new colours for text on dark (`--major-ink`, `--minor-ink`) and for text on a coloured area (`--on-major`, `--on-minor`), and a small set of gradients (`--grad-shade`, `--grad-stamp`, `--grad-backing`, `--grad-signature`). The glow, shadow and shine tokens that no page uses any more are deleted, as are the `.border-glow-*` and `.scanlines` classes and the Orbitron font.
+- The notescam frame follows OBS. When the overlay server connects to OBS it takes over whether the notescam source is switched on, and the toggle switches from what OBS shows at that moment. Before, the frame always started switched off, so with the source on in OBS both had to be toggled once to get them in step.
+- At start the bot leaves the webcam switched on in every case. It asks OBS whether the webcam source is on: if so it is switched off and on again as before, if not it is switched on. Before, a webcam that was off stayed off.
+
 ## 1.4.0 - 2026-12-27
 
 Result of code review task 13 (logging).

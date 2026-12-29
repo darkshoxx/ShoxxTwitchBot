@@ -519,6 +519,56 @@ def test_launch_shortcut_reports_a_failure(isolated, monkeypatch):
     assert run(dq._launch_shortcut(usual("Slag Run"))) == "Could not launch 'Slag Run Demo.lnk': no program for this file"
 
 
+# ── !start ────────────────────────────────────────────────────────────────────
+def test_start_on_an_empty_queue():
+    assert run(dq.cmd_start(FakeTwitch(), "b-1")) == "The queue is empty."
+
+
+@pytest.mark.critical
+def test_start_sets_the_category_and_launches_the_current_demo_and_removes_nothing(isolated):
+    write_labels(isolated, "Slag Run", "Other Game")
+    first = make_shortcut(isolated, "Slag Run Demo.lnk")
+    second = make_shortcut(isolated, "Other Game Demo.lnk")
+    set_queue(usual("Slag Run"), usual("Other Game"))
+    twitch = FakeTwitch({"slag run": [FakeCategory("7", "Slag Run")]})
+
+    result = run(dq.cmd_start(twitch, "b-1"))
+
+    assert result == ("Starting: [Usual] Slag Run. Category set to 'Slag Run'. "
+                      "Currently 0 viewers across all live streams. Launched 'Slag Run Demo.lnk'.")
+    assert dq._queue == [usual("Slag Run"), usual("Other Game")]
+    assert labels_on_disk(isolated) == ["Slag Run", "Other Game"]
+    assert not (isolated.tmp / "done.txt").exists()
+    assert first.exists() and second.exists()
+    assert isolated.started_files == [str(first)]
+    assert twitch.category_changes == [("b-1", "7")]
+
+
+def test_start_can_be_repeated(isolated):
+    path = make_shortcut(isolated, "Slag Run Demo.lnk")
+    set_queue(usual("Slag Run"))
+    twitch = FakeTwitch({"slag run": [FakeCategory("7", "Slag Run")]})
+    assert run(dq.cmd_start(twitch, "b-1")) == run(dq.cmd_start(twitch, "b-1"))
+    assert isolated.started_files == [str(path), str(path)]
+    assert dq._queue == [usual("Slag Run")]
+
+
+def test_start_on_a_submission_sets_the_category_and_launches_nothing(isolated):
+    set_queue(sub("alice", "A1"), usual("Demo"))
+    twitch = FakeTwitch({"a1": [FakeCategory("3", "A1")]})
+    result = run(dq.cmd_start(twitch, "b-1"))
+    assert result.startswith("Starting: [Submission] alice - A1. Category set to 'A1'.")
+    assert isolated.started_files == []
+    assert len(dq._queue) == 2
+
+
+def test_start_on_a_submission_without_a_game_name(isolated):
+    set_queue(sub("alice", None))
+    result = run(dq.cmd_start(FakeTwitch(), "b-1"))
+    assert result.endswith("Cannot set category: Top of queue has no game name associated.")
+    assert len(dq._queue) == 1
+
+
 # ── !next ─────────────────────────────────────────────────────────────────────
 def test_next_on_an_empty_queue():
     assert run(dq.cmd_next(FakeTwitch(), "b-1")) == "The queue is empty."

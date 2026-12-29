@@ -163,6 +163,9 @@ async function connectOBS() {
     await obs.connect('ws://localhost:4455', process.env.OBS_PW);
     console.log('[obs] connected');
 
+    // The notescam frame starts in the state the notescam source has in OBS
+    await syncNotescamFromOBS();
+
     // --- Add the refresh routine here ---
     await refreshBrowserSources();
 
@@ -207,6 +210,7 @@ const OBS_SCENES = {
   notescam:  '4 Notescam SOURCE',
   livesplit: 'Livesplit Scene',
 };
+const NOTESCAM_SCENE = '00 Notescam';   // the scene that holds the notescam source
 
 // async function setOBSSceneVisible(sceneName, visible) {
 //   if (!obs) return;
@@ -235,6 +239,28 @@ async function setSourceVisible(sceneName, sourceName, visible) {
   } catch (e) {
     console.warn('[obs] setSourceVisible failed:', e.message);
   }
+}
+
+// Is the notescam source switched on in OBS? null when OBS cannot say (not connected, source not found).
+async function notescamVisibleInOBS() {
+  if (!obs) return null;
+  try {
+    const { sceneItems } = await obs.call('GetSceneItemList', { sceneName: NOTESCAM_SCENE });
+    const item = sceneItems.find(i => i.sourceName === OBS_SCENES.notescam);
+    return item ? Boolean(item.sceneItemEnabled) : null;
+  } catch (e) {
+    console.warn('[obs] could not read the notescam state:', e.message);
+    return null;
+  }
+}
+
+// Take the notescam state from OBS, so that frame and source cannot start out of step.
+async function syncNotescamFromOBS() {
+  const visible = await notescamVisibleInOBS();
+  if (visible === null || visible === layout.notescam) return;
+  layout.notescam = visible;
+  broadcast({ type: 'layout', ...layout });
+  console.log(`[layout] notescam → ${visible} (taken from OBS)`);
 }
 
 // ── Static + routes ───────────────────────────────────────
@@ -289,9 +315,11 @@ app.post('/toggle/:source', async (req, res) => {
   const src = req.params.source;
   if (!(src in layout)) return res.status(404).json({ error: 'Unknown source' });
 
+  // The notescam toggles from what OBS shows now, not from what this server remembers
+  if (src === 'notescam') await syncNotescamFromOBS();
   layout[src] = !layout[src];
   broadcast({ type: 'layout', ...layout });
-  await setSourceVisible('00 Notescam', '4 Notescam SOURCE', layout.notescam);
+  await setSourceVisible(NOTESCAM_SCENE, OBS_SCENES.notescam, layout.notescam);
 
   console.log(`[layout] ${src} → ${layout[src]}`);
   res.json({ ok: true, layout });
@@ -386,6 +414,7 @@ function queueCommand(res, command, arg) {
   res.json({ ok: true, message: `Sent: ${command}${arg ? ' ' + arg : ''}` });
 }
 app.post('/queue/next', (_req, res) => queueCommand(res, 'next'));
+app.post('/queue/start', (_req, res) => queueCommand(res, 'start'));              // category + launch, nothing removed
 app.post('/queue/no',   (_req, res) => queueCommand(res, 'fuzzy', 'no'));         // "Games + Demos"
 app.post('/queue/pick/:n', (req, res) => {                                        // candidate number
   if (!/^\d+$/.test(req.params.n)) return res.status(400).json({ ok: false, error: 'n must be a number' });
@@ -515,7 +544,7 @@ server.listen(PORT, async () => {
   line('HUD',                 `http://localhost:${PORT}/hud               1920×1080`);
   line('Notescam frame',      `http://localhost:${PORT}/notescam          1920×1080`);
   line('LiveSplit frame',     `http://localhost:${PORT}/livesplit         1920×1080`);
-  line('Bingo board',         `http://localhost:${PORT}/bingo-board       400×420`);
+  line('Bingo board',         `http://localhost:${PORT}/bingo-board       400×600`);
   line('Bingo called list',   `http://localhost:${PORT}/bingo-called      560×400`);
   line('Queue (OBS strip)',    `http://localhost:${PORT}/queue-overlay     400×175`);
   divider();
@@ -533,6 +562,7 @@ server.listen(PORT, async () => {
   line('Open queue',          `POST /queue/open`);
   line('Close queue',         `POST /queue/close`);
   line('Queue: next',         `POST /queue/next       (no chat message)`);
+  line('Queue: start current', `POST /queue/start      (no chat message)`);
   line('Queue: category no',  `POST /queue/no         (answers the "Games + Demos?" prompt)`);
   line('Queue: category N', `POST /queue/pick/<n>   (answers the prompt with candidate n)`);
   line('Replay check',        `POST /replay/check`);
@@ -548,7 +578,7 @@ server.listen(PORT, async () => {
 
   console.log(`   ── Bot endpoints ────────────────────────────────────────`);
   line('Push event',          `POST /event`);
-  line('Queue action',        `POST /queue/action  { action: next|open|close|current|peek|reload|set|fuzzy, arg }`);
+  line('Queue action',        `POST /queue/action  { action: next|start|open|close|current|peek|reload|set|fuzzy, arg }`);
   divider();
 
   console.log(`   ── Dev / test ───────────────────────────────────────────`);

@@ -28,7 +28,18 @@
          (currently rgb(13, 15, 20) / #0d0f14 — OBS cannot read the variable)
        - Similarity: ~400–450, Smoothness: ~80–120, Key spill reduction: ~100
        - This punches out the dark matte so the masked webcam shows through;
-         decorative strokes, rings, and badges stay visible.
+         the frame and the name plate stay visible.
+
+    Colours on this page: the keyed matte is --void. Everything that must stay visible
+    is drawn in --major, --minor or #ffffff only, and a gradient here runs
+    between two of those (never to a dark colour or to transparent). Do not use --surface, --elevated,
+    --border or any other dark colour here: at a similarity of 400 they fall inside
+    the key and vanish on stream.
+
+    Nothing on this page moves by itself. On a follow, a sub or a raid the frame
+    flashes white once (0.6 s).
+
+    The frame: a 3 px line running minor, major, minor, and a dashed ring outside it.
 
     Layer order (bottom → top): game → masked webcam → browser frame overlay
   */
@@ -44,202 +55,73 @@
     width: 400px; height: 400px;
   }
 
-  /* ── Hexagonal SVG frame ── */
   svg.hex-frame {
     position: absolute; inset: 0;
     width: 100%; height: 100%;
     overflow: visible;
   }
+  svg.hex-frame polygon { fill: none; }
 
-  /* Spinning dashed ring */
-  .ring-spin {
-    transform-origin: 200px 200px;
-    animation: spinRing 12s linear infinite;
-  }
-  @keyframes spinRing {
-    to { transform: rotate(360deg); }
+  /* Motion only on an event: the frame goes white and returns, once */
+  .flash .flashes { animation: frameFlash .6s ease-out 1; }
+  @keyframes frameFlash {
+    from { stroke: #ffffff; }
   }
 
-  /* Counter-spin inner ring */
-  .ring-counter {
-    transform-origin: 200px 200px;
-    animation: spinRing 8s linear infinite reverse;
-  }
+  .line { stroke: url(#borderGrad); stroke-width: 4; }
+  .dash { stroke: var(--minor); stroke-width: 2.5; stroke-dasharray: 10 8; }
 
-  /* Pulsing glow on the main hex border */
-  .hex-border {
-    animation: hexGlow 3s ease-in-out infinite alternate;
-  }
-  @keyframes hexGlow {
-    0%   { filter: var(--filter-hex-glow-from); }
-    100% { filter: var(--filter-hex-glow-to); }
-  }
-
-  /* ── Corner accent: username badge ── */
-  /* ... keep existing position, transform, and font-family ... */
-  /* .name-badge {
-  } */
+  /* ── Name plate: the alert band in small; a solid fill so the key cannot eat it.
+     It covers the bottom corner of the line and of the ring. ── */
   .name-badge {
     position: absolute;
-    bottom: 10px; left: 50%;
+    left: 50%; bottom: 2px;
     transform: translateX(-50%);
-
-    background: var(--grad-name-badge);
-  /* background: var(--void-a95);  */
-
-  border: 1px solid var(--cyan);
-  /* border: 2px solid var(--purple);  */
-
-  box-shadow: var(--glow-cyan);
-  /* box-shadow: 0 0 12px var(--cyan-a40);  */
-
-  padding: 4px 14px;
-  /* padding: 6px 20px; */
-
-  font-size: 13px;
-  /* font-size: 18px;  */
-
-  border-radius: var(--r-sm);
-  font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: .12em;
-  color: var(--white);
-  /* color: var(--cyan); */
-  text-transform: uppercase;
-  text-shadow: var(--text-glow-cyan);
-  white-space: nowrap;
-  }
-
-  /* ── Live indicator ── */
-  .live-dot {
-    position: absolute;
-    top: 22px; right: 22px;
-    display: flex; align-items: center; gap: 6px;
-    font-family: var(--font-display);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: .15em;
-    color: var(--danger);
-  }
-  .live-dot::before {
-    content: '';
-    width: 8px; height: 8px;
-    border-radius: 50%;
-    background: var(--danger);
-    box-shadow: 0 0 6px var(--danger);
-    animation: livePulse 1.5s ease-in-out infinite;
-  }
-  @keyframes livePulse {
-    0%, 100% { opacity: 1; }
-    50%       { opacity: 0.3; }
-  }
-
-  /* ── Corner nodes ── */
-  .node {
-    position: absolute;
-    width: 12px; height: 12px;
-    border-radius: 50%;
-    background: var(--cyan);
-    box-shadow: var(--glow-cyan);
-    animation: nodePulse 2s ease-in-out infinite alternate;
-  }
-  .node:nth-child(1) { top: 24px;  left: 24px; }
-  .node:nth-child(2) { top: 24px;  right: 24px; animation-delay: .5s; }
-  .node:nth-child(3) { bottom: 24px; left: 24px; animation-delay: 1s; }
-  .node:nth-child(4) { bottom: 24px; right: 24px; animation-delay: 1.5s; }
-
-  @keyframes nodePulse {
-    0%   { transform: scale(1);    opacity: 1; }
-    100% { transform: scale(1.4);  opacity: 0.5; }
+    padding: 6px 22px;
+    font-family: var(--font-body);
+    font-size: 15px; font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    background: var(--minor); color: var(--on-minor);
+    clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
   }
 </style>
 </head>
 
 <body>
-<div class="frame-root">
-
-  <!-- Corner nodes -->
-  <div class="node"></div>
-  <div class="node"></div>
-  <div class="node"></div>
-  <div class="node"></div>
-
-  <!-- Live badge -->
-  <div class="live-dot">LIVE</div>
+<div class="frame-root" id="frame-root">
 
   <!-- The SVG frame (drawn over the webcam source in OBS layer order) -->
   <svg class="hex-frame" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <!-- Clip path: hexagon inscribed in 400x400 -->
-      <clipPath id="hexClip">
-        <polygon points="
-          200,14
-          372,107
-          372,293
-          200,386
-          28,293
-          28,107" />
-      </clipPath>
-
-      <!-- Gradient for border -->
       <linearGradient id="borderGrad" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%"   stop-color="var(--purple)"/>
-        <stop offset="50%"  stop-color="var(--cyan)"/>
-        <stop offset="100%" stop-color="var(--purple)"/>
+        <stop offset="0%"   stop-color="var(--minor)"/>
+        <stop offset="50%"  stop-color="var(--major)"/>
+        <stop offset="100%" stop-color="var(--minor)"/>
       </linearGradient>
     </defs>
 
-    <!-- Dark fill for areas outside hex (makes edges clean) -->
+    <!-- Keyed matte: OBS removes this colour, the masked webcam shows through -->
     <rect width="400" height="400" fill="var(--void)"/>
 
-    <!-- Clip mask: only show webcam area inside hex -->
-    <!-- NOTE: In OBS, use an image mask filter on the webcam instead.
-         This SVG just provides the decorative frame on top. -->
-    <rect width="400" height="400" fill="transparent" clip-path="url(#hexClip)"/>
-
-    <!-- Outer spinning dashed ring -->
-    <g class="ring-spin">
-      <polygon
-        points="200,8 378,103 378,297 200,392 22,297 22,103"
-        fill="none"
-        stroke="var(--purple)"
-        stroke-width="1.5"
-        stroke-dasharray="6 10"
-        opacity="0.5"/>
-    </g>
-
-    <!-- Inner counter-spinning ring -->
-    <g class="ring-counter">
-      <polygon
-        points="200,24 362,113 362,287 200,376 38,287 38,113"
-        fill="none"
-        stroke="var(--cyan)"
-        stroke-width="1"
-        stroke-dasharray="3 14"
-        opacity="0.35"/>
-    </g>
-
-    <!-- Main glowing hex border -->
-    <polygon class="hex-border"
-      points="200,16 370,107 370,293 200,384 30,293 30,107"
-      fill="none"
-      stroke="url(#borderGrad)"
-      stroke-width="2.5"/>
-
-    <!-- Corner tick marks on the hex -->
-    <g stroke="var(--cyan)" stroke-width="2" opacity="0.7">
-      <!-- top vertex ticks -->
-      <line x1="200" y1="16"  x2="192" y2="30"/>
-      <line x1="200" y1="16"  x2="208" y2="30"/>
-      <!-- bottom vertex ticks -->
-      <line x1="200" y1="384" x2="192" y2="370"/>
-      <line x1="200" y1="384" x2="208" y2="370"/>
-    </g>
+    <polygon class="dash" points="200,8 378,103 378,297 200,392 22,297 22,103"/>
+    <polygon class="line flashes" points="200,16 370,107 370,293 200,384 30,293 30,107"/>
   </svg>
 
-  <!-- Username badge -->
-  <div class="name-badge">darkshoxx</div>
+  <!-- Username plate -->
+  <div class="name-badge">Darkshoxx</div>
 </div>
 <script src="/js/ws-client.js"></script>
+<script>
+  // Flash the frame once when somebody follows, subscribes or raids
+  const frame = document.getElementById('frame-root');
+  function flashFrame() {
+    frame.classList.remove('flash');
+    void frame.getBoundingClientRect();   // restart the animation if one is still running
+    frame.classList.add('flash');
+    setTimeout(() => frame.classList.remove('flash'), 700);
+  }
+  ['overlay:follow', 'overlay:sub', 'overlay:raid'].forEach(name => window.addEventListener(name, flashFrame));
+</script>
 </body>
 </html>

@@ -24,11 +24,12 @@
     height: 810px;
     box-sizing: border-box;
 
-    border-right: 2px solid var(--cyan);
-    border-bottom: 2px solid var(--purple);
-    border-left: 2px solid var(--cyan);
-    border-top: 2px solid var(--purple);
-    box-shadow: var(--shadow-frame-edge);
+    /* One weight. The line runs from the major hue at the upper left to the minor
+       hue at the lower right (the page's one gradient); without border-image support
+       it is plain major. The dark outline keeps the line visible on a bright picture. */
+    border: 6px solid var(--major);
+    border-image: var(--grad-signature-diag) 1;
+    outline: 2px solid #0d0f14;
   }
 </style>
 </head>
